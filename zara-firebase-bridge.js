@@ -60,7 +60,7 @@ window.zaraCloudSave=async state=>{
  try{await set(ref(db,"zaraCare/users/"+auth.currentUser.uid+"/state"),state)}catch(e){console.error("Cloud save failed",e);window.toast?.("کلاؤڈ پر محفوظ نہیں ہو سکا")}
 };
 window.zaraBannerHtml=()=>{
- if(!adSettings.bannerEnabled||!adSettings.bannerText)return "";
+ if(!adSettings.bannerEnabled||!adSettings.bannerText||pendingDose())return "";
  const label=esc(adSettings.bannerText),url=String(adSettings.bannerUrl||"");
  return '<aside class="card !p-2 !mt-3 text-center border border-emerald-200" aria-label="اشتہار"><small class="block text-[10px] text-slate-500">اشتہار</small><div class="flex items-center gap-2 justify-center"><span class="flex-1 text-sm">'+label+'</span>'+(url.startsWith("https://")?'<a class="chip !py-1" href="'+esc(url)+'" target="_blank" rel="noopener">دیکھیں</a>':"")+'</div></aside>';
 };
