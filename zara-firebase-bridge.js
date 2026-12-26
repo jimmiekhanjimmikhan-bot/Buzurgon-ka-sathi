@@ -16,7 +16,7 @@ const firebaseConfig = {
 const app=initializeApp(firebaseConfig,"zara-care");
 const auth=getAuth(app), db=getDatabase(app);
 const ADMIN_EMAIL="shoaibjanax@gmail.com";
-let cloudReady=false, adSettings={bannerEnabled:false,bannerText:"",bannerUrl:"",childInterstitialEnabled:false,childInterstitialText:"",childInterstitialUrl:""};
+let cloudReady=false, adSettings={bannerEnabled:false,bannerText:"",bannerUrl:"",childInterstitialEnabled:false,childInterstitialText:"",childInterstitialUrl:""}, platformSettings={announcementEnabled:false,announcementText:"",voiceEnabled:true,familyEnabled:true,sosEnabled:true};
 let authMode="login";
 window.zaraAuthNotice="";
 
@@ -64,14 +64,16 @@ window.zaraCloudSave=async state=>{
  try{await set(ref(db,"zaraCare/users/"+auth.currentUser.uid+"/state"),state)}catch(e){console.error("Cloud save failed",e);window.toast?.("کلاؤڈ پر محفوظ نہیں ہو سکا")}
 };
 window.zaraBannerHtml=()=>{
- if(!adSettings.bannerEnabled||!adSettings.bannerText||pendingDose())return "";
+ const announcement=platformSettings.announcementEnabled&&platformSettings.announcementText?'<aside class="card !p-2 !mt-3 text-center bg-amber-50 border border-amber-200" role="status">'+esc(platformSettings.announcementText)+'</aside>':"";
+ if(pendingDose())return announcement;
+ if(!adSettings.bannerEnabled||!adSettings.bannerText)return announcement;
  const label=esc(adSettings.bannerText),url=String(adSettings.bannerUrl||"");
- return '<aside class="card !p-2 !mt-3 text-center border border-emerald-200" aria-label="اشتہار"><small class="block text-[10px] text-slate-500">اشتہار</small><div class="flex items-center gap-2 justify-center"><span class="flex-1 text-sm">'+label+'</span>'+(url.startsWith("https://")?'<a class="chip !py-1" href="'+esc(url)+'" target="_blank" rel="noopener">دیکھیں</a>':"")+'</div></aside>';
+ return announcement+'<aside class="card !p-2 !mt-3 text-center border border-emerald-200" aria-label="اشتہار"><small class="block text-[10px] text-slate-500">اشتہار</small><div class="flex items-center gap-2 justify-center"><span class="flex-1 text-sm">'+label+'</span>'+(url.startsWith("https://")?'<a class="chip !py-1" href="'+esc(url)+'" target="_blank" rel="noopener">دیکھیں</a>':"")+'</div></aside>';
 };
 const doseTime=(slot)=>({m:"08:00",a:"14:00",n:"21:00"})[slot];
 function activeMed(m){const start=new Date((m.start||new Date().toISOString().slice(0,10))+"T00:00:00");const days=Math.floor((Date.now()-start.getTime())/86400000)+1;return days>0&&(!m.days||days<=m.days)}
 function pendingDose(){
- const s=window.zaraGetState?.();if(!s)return null;const today=new Date().toISOString().slice(0,10),taken=s.taken?.[today]||{};
+ const s=window.zaraGetState?.();if(!s)return null;const nowDate=new Date(),today=nowDate.getFullYear()+"-"+String(nowDate.getMonth()+1).padStart(2,"0")+"-"+String(nowDate.getDate()).padStart(2,"0"),taken=s.taken?.[today]||{};
  for(const m of (s.meds||[]))if(activeMed(m))for(const slot of (m.slots||[])){
   const key=String(m.id)+slot;if(taken[key])continue;
   const hm=doseTime(slot);if(!hm)continue;
@@ -101,7 +103,12 @@ window.zaraShowInterstitial=()=>{
  modal.innerHTML='<div class="fixed inset-0 z-[70] bg-slate-950 text-white grid place-items-center p-6"><section class="w-full max-w-md text-center space-y-5"><small class="text-slate-300">اشتہار</small><h2 class="text-3xl font-extrabold">شکریہ!</h2><p class="text-lg">'+text+'</p>'+(url.startsWith("https://")?'<a class="btn w-full" href="'+esc(url)+'" target="_blank" rel="noopener">مزید دیکھیں</a>':"")+'<button class="btn w-full !bg-emerald-600" onclick="window.zaraCloseInterstitial()">جاری رکھیں</button></section></div>';
 };
 window.zaraCloseInterstitial=()=>{window.zaraInterstitialOpen=false;$("#modal").innerHTML="";window.zaraCheckDoseAlerts?.()};
-onValue(ref(db,"zaraCare/settings/public"),snap=>{adSettings={...adSettings,...(snap.val()||{})};if(window.zaraUser&&typeof window.render==="function")window.render()});
+onValue(ref(db,"zaraCare/settings/public"),snap=>{const v=snap.val()||{};adSettings={...adSettings,...v};platformSettings={...platformSettings,...v};if(window.zaraUser&&typeof window.render==="function")window.render()});
+window.zaraApplyPlatformSettings=(root)=>{
+ if(platformSettings.sosEnabled===false)root.querySelectorAll('button[onclick="sos()"]').forEach(x=>x.remove());
+ if(platformSettings.familyEnabled===false)root.querySelectorAll('button[onclick="fine()"],button[onclick="lateMsg()"]').forEach(x=>x.remove());
+ if(platformSettings.voiceEnabled===false)root.querySelectorAll('button[onclick="listen()"],button[onclick="go(\\'talk\\')"]').forEach(x=>x.remove());
+};
 onAuthStateChanged(auth,async user=>{
  window.zaraUser=user;cloudReady=false;
  if(user){
