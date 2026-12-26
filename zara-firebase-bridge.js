@@ -139,7 +139,7 @@ onAuthStateChanged(auth,async user=>{
  }
 });
 
-window.zaraSignOut=async()=>{authMode="signup";window.zaraRequireAuth=true;window.zaraGuestMode=false;window.zaraAuthNotice="اکاؤنٹ سے لاگ آؤٹ ہو گیا۔ دوبارہ خوش آمدید!";cloudReady=false;try{await signOut(auth)}finally{window.zaraUser=null;window.zaraAuthReady=true;window.render?.(true)}};
+window.zaraSignOut=async()=>{authMode="signup";window.zaraRequireAuth=true;window.zaraGuestMode=false;cloudReady=false;try{await signOut(auth);window.zaraUser=null;window.zaraAuthReady=true;window.zaraAuthNotice="آپ کامیابی سے لاگ آؤٹ ہو گئے ہیں۔";window.render?.(true)}catch(e){console.error("Zara logout failed:",e);window.zaraRequireAuth=false;window.zaraAuthNotice="لاگ آؤٹ نہیں ہو سکا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔";window.toast?.(window.zaraAuthNotice);window.render?.(true)}};
 window.zaraFamilyEnabled=()=>platformSettings.familyEnabled!==false;
 window.zaraIsAdmin=()=>auth.currentUser?.emailVerified===true&&auth.currentUser?.email?.toLowerCase()===ADMIN_EMAIL;
 window.zaraDb=db;window.zaraAuth=auth;window.zaraRef=ref;window.zaraGet=get;window.zaraSet=set;window.zaraUpdate=update;
