@@ -1,0 +1,29 @@
+{
+  "rules": {
+    "zaraCare": {
+      "users": {
+        ".read": "auth != null && auth.token.email === 'shoaibjanax@gmail.com'",
+        "$uid": {
+          ".read": "auth != null && (auth.uid === $uid || auth.token.email === 'shoaibjanax@gmail.com') && (!root.child('zaraCare/blocked').child(auth.uid).exists() || auth.token.email === 'shoaibjanax@gmail.com')",
+          ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'shoaibjanax@gmail.com') && (!root.child('zaraCare/blocked').child(auth.uid).exists() || auth.token.email === 'shoaibjanax@gmail.com')"
+        }
+      },
+      "settings": {
+        "public": {
+          ".read": true,
+          ".write": "auth != null && auth.token.email === 'shoaibjanax@gmail.com'"
+        }
+      },
+      "blocked": {
+        ".read": "auth != null && auth.token.email === 'shoaibjanax@gmail.com'",
+        ".write": "auth != null && auth.token.email === 'shoaibjanax@gmail.com'"
+      },
+      "audit": {
+        ".read": "auth != null && auth.token.email === 'shoaibjanax@gmail.com'",
+        ".write": "auth != null && auth.token.email === 'shoaibjanax@gmail.com'"
+      }
+    },
+    ".read": false,
+    ".write": false
+  }
+}
