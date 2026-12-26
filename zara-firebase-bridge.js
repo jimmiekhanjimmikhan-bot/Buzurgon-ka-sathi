@@ -1,0 +1,118 @@
+// Zara Care Firebase bridge — isolated namespace inside the existing Haven Firebase project.
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getDatabase, ref, get, set, update, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAG4zQ_tn3KQKJcEu5s2hbcXD2Vhmm8rZDA",
+  authDomain: "havean-74940.firebaseapp.com",
+  databaseURL: "https://havean-74940-default-rtdb.firebaseio.com/",
+  projectId: "havean-74940",
+  storageBucket: "havean-74940.firebasestorage.app",
+  messagingSenderId: "678291515137",
+  appId: "1:678291515137:web:21399e66e98fa01f361d00",
+  measurementId: "G-X6TQNHFN6Q"
+};
+const app=initializeApp(firebaseConfig,"zara-care");
+const auth=getAuth(app), db=getDatabase(app);
+const ADMIN_EMAIL="shoaibjanax@gmail.com";
+let cloudReady=false, adSettings={bannerEnabled:false,bannerText:"",bannerUrl:"",childInterstitialEnabled:false,childInterstitialText:"",childInterstitialUrl:""};
+let authMode="login";
+
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=s=>document.querySelector(s);
+const freshState=(name="",phone="",mode="elder")=>({
+  p:{parent:name,age:"",wa:phone,wa2:"",son:"",daughter:"",photo:""},
+  meds:[],ill:[],taken:{},checks:{},pr:{},times:{fajr:"05:45",zuhr:"12:30",asr:"15:40",magh:"17:15",isha:"18:45"},
+  az:{},tas:0,vit:[],rx:"",mode,set:{rem:true,azan:true,msg:false,sound:true,rate:.9,vol:1}
+});
+window.zaraAuthReady=false;
+window.zaraUser=null;
+window.zaraAuthScreen=()=>`
+<section class="card space-y-3 text-right" dir="rtl">
+ <div class="text-center"><div class="ico green mx-auto mb-2">♥</div><h1 class="text-2xl font-extrabold">زارا کیئر</h1><p class="text-slate-500">اپنے خاندان کے ساتھ محفوظ رابطہ</p></div>
+ <div class="flex gap-2"><button class="chip flex-1 ${authMode==="login"?"on":""}" onclick="window.zaraSetAuthMode('login')">لاگ اِن</button><button class="chip flex-1 ${authMode==="signup"?"on":""}" onclick="window.zaraSetAuthMode('signup')">نیا اکاؤنٹ</button></div>
+ ${authMode==="signup"?'<label class="block font-bold">پورا نام<input id="zaraName" class="in" autocomplete="name" required></label><label class="block font-bold">فون نمبر<input id="zaraPhone" class="in" type="tel" dir="ltr" autocomplete="tel"></label><label class="block font-bold">استعمال کا طریقہ<select id="zaraMode" class="in"><option value="elder">بزرگوں کا موڈ</option><option value="child">بچوں / خاندان کا موڈ</option></select></label>':""}
+ <label class="block font-bold">ای میل<input id="zaraEmail" class="in" type="email" dir="ltr" autocomplete="email" required></label>
+ <label class="block font-bold">پاس ورڈ<input id="zaraPassword" class="in" type="password" minlength="8" autocomplete="${authMode==="login"?"current-password":"new-password"}" required></label>
+ <button class="btn w-full" onclick="window.zaraAuthAction()">${authMode==="login"?"لاگ اِن کریں":"اکاؤنٹ بنائیں"}</button>
+ ${authMode==="login"?'<button class="w-full underline text-sm" onclick="window.zaraResetPassword()">پاس ورڈ بھول گئے؟</button>':""}
+ <p id="zaraAuthError" class="text-sm text-red-600 text-center" role="alert"></p>
+ <p class="text-xs text-slate-500 text-center">آپ کی معلومات آپ کے اکاؤنٹ کے تحت محفوظ رہیں گی۔</p>
+</section>`;
+window.zaraSetAuthMode=m=>{authMode=m;window.zaraAuthScreen&&document.querySelector("#app")&&(document.querySelector("#app").innerHTML=window.zaraAuthScreen())};
+window.zaraAuthAction=async()=>{
+ const email=$("#zaraEmail")?.value.trim(),password=$("#zaraPassword")?.value||"",name=$("#zaraName")?.value.trim()||"",phone=$("#zaraPhone")?.value.trim()||"",mode=$("#zaraMode")?.value||"elder";
+ const err=$("#zaraAuthError"); if(!email||password.length<8){if(err)err.textContent="درست ای میل اور کم از کم 8 حروف کا پاس ورڈ لکھیں۔";return}
+ try{
+  if(authMode==="signup"){
+   const cred=await createUserWithEmailAndPassword(auth,email,password);
+   await updateProfile(cred.user,{displayName:name});
+   const state=freshState(name,phone,mode);
+   await set(ref(db,"zaraCare/users/"+cred.user.uid),{profile:{name,email,phone,mode,createdAt:Date.now(),status:"active"},state});
+  }else await signInWithEmailAndPassword(auth,email,password);
+ }catch(e){if(err)err.textContent=authError(e)}
+};
+window.zaraResetPassword=async()=>{const email=$("#zaraEmail")?.value.trim();const err=$("#zaraAuthError");if(!email){if(err)err.textContent="پہلے ای میل لکھیں۔";return}try{await sendPasswordResetEmail(auth,email);if(err)err.textContent="پاس ورڈ ری سیٹ ای میل بھیج دی گئی ہے۔"}catch(e){if(err)err.textContent=authError(e)}};
+function authError(e){return ({ "auth/email-already-in-use":"یہ ای میل پہلے سے رجسٹرڈ ہے۔","auth/invalid-credential":"ای میل یا پاس ورڈ درست نہیں۔","auth/weak-password":"پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے۔","auth/invalid-email":"ای میل درست نہیں۔","auth/too-many-requests":"کچھ دیر بعد دوبارہ کوشش کریں۔","auth/network-request-failed":"انٹرنیٹ کنکشن چیک کریں۔"})[e.code]||"لاگ اِن مکمل نہیں ہوا۔ دوبارہ کوشش کریں۔"}
+window.zaraCloudSave=async state=>{
+ if(!cloudReady||!auth.currentUser)return;
+ try{await set(ref(db,"zaraCare/users/"+auth.currentUser.uid+"/state"),state)}catch(e){console.error("Cloud save failed",e);window.toast?.("کلاؤڈ پر محفوظ نہیں ہو سکا")}
+};
+window.zaraBannerHtml=()=>{
+ if(!adSettings.bannerEnabled||!adSettings.bannerText)return "";
+ const label=esc(adSettings.bannerText),url=String(adSettings.bannerUrl||"");
+ return '<aside class="card !p-2 !mt-3 text-center border border-emerald-200" aria-label="اشتہار"><small class="block text-[10px] text-slate-500">اشتہار</small><div class="flex items-center gap-2 justify-center"><span class="flex-1 text-sm">'+label+'</span>'+(url.startsWith("https://")?'<a class="chip !py-1" href="'+esc(url)+'" target="_blank" rel="noopener">دیکھیں</a>':"")+'</div></aside>';
+};
+const doseTime=(slot)=>({m:"08:00",a:"14:00",n:"21:00"})[slot];
+function activeMed(m){const start=new Date((m.start||new Date().toISOString().slice(0,10))+"T00:00:00");const days=Math.floor((Date.now()-start.getTime())/86400000)+1;return days>0&&(!m.days||days<=m.days)}
+function pendingDose(){
+ const s=window.zaraGetState?.();if(!s)return null;const today=new Date().toISOString().slice(0,10),taken=s.taken?.[today]||{};
+ for(const m of (s.meds||[]))if(activeMed(m))for(const slot of (m.slots||[])){
+  const key=String(m.id)+slot;if(taken[key])continue;
+  const hm=doseTime(slot);if(!hm)continue;
+  const [h,min]=hm.split(":").map(Number),due=new Date();due.setHours(h,min,0,0);
+  const delta=due.getTime()-Date.now();
+  if(delta<=300000)return {id:m.id,slot,key,name:m.name,when:hm,minutes:Math.max(0,Math.ceil(delta/60000))};
+ }
+ return null;
+}
+window.zaraCheckDoseAlerts=()=>{
+ const p=pendingDose();if(!p)return;
+ if(window.zaraInterstitialOpen)window.zaraCloseInterstitial?.();
+ if(window.zaraAlertKey===p.key)return;
+ window.zaraAlertKey=p.key;
+ const modal=$("#modal");if(!modal)return;
+ modal.innerHTML='<div class="fixed inset-0 z-[90] bg-red-950/80 grid place-items-center p-4"><section class="card w-full max-w-[390px] text-center space-y-3" role="alertdialog" aria-modal="true"><div class="text-5xl">⏰</div><h2 class="text-2xl font-extrabold text-red-700">دوائی کا وقت ہو گیا ہے</h2><p class="text-lg">'+esc(p.name)+'</p><p class="text-sm text-slate-600">'+(p.minutes>0?p.minutes+" منٹ باقی":"براہِ کرم ابھی دوائی لیں")+'</p><button class="btn w-full" onclick="window.zaraDismissDoseAlert();toggle(\''+p.key+'\','+Number(p.id)+')">دوائی لے لی ✓</button><button class="chip w-full" onclick="window.zaraDismissDoseAlert()">مجھے یاد دلائیں</button></section></div>';
+};
+window.zaraDismissDoseAlert=()=>{$("#modal").innerHTML="";window.zaraAlertKey=null};
+window.zaraInterstitialOpen=false;
+window.zaraShowInterstitial=()=>{
+ const s=window.zaraGetState?.(),p=pendingDose();
+ if(!s||s.mode!=="child"||!adSettings.childInterstitialEnabled||p)return;
+ const text=esc(adSettings.childInterstitialText||"آپ کی دوائیوں کا شیڈول محفوظ ہو گیا ہے۔");
+ const url=String(adSettings.childInterstitialUrl||"");
+ window.zaraInterstitialOpen=true;
+ const modal=$("#modal");if(!modal)return;
+ modal.innerHTML='<div class="fixed inset-0 z-[70] bg-slate-950 text-white grid place-items-center p-6"><section class="w-full max-w-md text-center space-y-5"><small class="text-slate-300">اشتہار</small><h2 class="text-3xl font-extrabold">شکریہ!</h2><p class="text-lg">'+text+'</p>'+(url.startsWith("https://")?'<a class="btn w-full" href="'+esc(url)+'" target="_blank" rel="noopener">مزید دیکھیں</a>':"")+'<button class="btn w-full !bg-emerald-600" onclick="window.zaraCloseInterstitial()">جاری رکھیں</button></section></div>';
+};
+window.zaraCloseInterstitial=()=>{window.zaraInterstitialOpen=false;$("#modal").innerHTML="";window.zaraCheckDoseAlerts?.()};
+onValue(ref(db,"zaraCare/settings/public"),snap=>{adSettings={...adSettings,...(snap.val()||{})};if(window.zaraUser&&typeof window.render==="function")window.render()});
+onAuthStateChanged(auth,async user=>{
+ window.zaraUser=user;cloudReady=false;
+ if(user){
+  try{
+   const snap=await get(ref(db,"zaraCare/users/"+user.uid));
+   const record=snap.val();
+   if(record?.profile?.status==="blocked"){await signOut(auth);throw new Error("اس اکاؤنٹ کو منتظم نے عارضی طور پر بند کیا ہے۔")}
+   if(record?.state)window.zaraSetState?.(record.state);
+   else {const state=freshState(user.displayName||"",user.phoneNumber||"","elder");await set(ref(db,"zaraCare/users/"+user.uid),{profile:{name:user.displayName||"",email:user.email||"",phone:"",mode:"elder",createdAt:Date.now(),status:"active"},state});window.zaraSetState?.(state)}
+   cloudReady=true;
+  }catch(e){console.error(e);window.zaraAuthReady=true;window.zaraUser=null;window.render?.();return}
+ }else cloudReady=false;
+ window.zaraAuthReady=true;window.render?.(true);
+});
+window.zaraSignOut=()=>signOut(auth);
+window.zaraIsAdmin=()=>auth.currentUser?.email?.toLowerCase()===""+ADMIN_EMAIL;
+window.zaraDb=db;window.zaraAuth=auth;window.zaraRef=ref;window.zaraGet=get;window.zaraSet=set;window.zaraUpdate=update;
+setInterval(()=>{if(window.zaraUser)window.zaraCheckDoseAlerts?.()},5000);
