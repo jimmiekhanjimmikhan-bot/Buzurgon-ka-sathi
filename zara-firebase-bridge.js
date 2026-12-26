@@ -19,6 +19,7 @@ const ADMIN_EMAIL="shoaibjanax@gmail.com";
 let cloudReady=false, adSettings={bannerEnabled:false,bannerText:"",bannerUrl:"",childInterstitialEnabled:false,childInterstitialText:"",childInterstitialUrl:""}, platformSettings={announcementEnabled:false,announcementText:"",voiceEnabled:true,familyEnabled:true,sosEnabled:true};
 let authMode="login";
 window.zaraRequireAuth=false;
+window.zaraStorageKey=()=>auth.currentUser?('zaraCare1:'+auth.currentUser.uid):'zaraCare1';
 window.zaraAuthNotice="";
 
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -116,7 +117,9 @@ onAuthStateChanged(auth,async user=>{
  window.zaraUser=user;cloudReady=false;window.zaraAuthReady=true;
  if(!user){window.render?.(true);return}
  if(!user.emailVerified){window.zaraAuthNotice="اکاؤنٹ کھولنے سے پہلے اپنی ای میل verify کریں۔";window.zaraRequireAuth=true;authMode="login";window.zaraUser=null;await signOut(auth);window.render?.(true);return}
- // Render immediately from the local cache; never hold the interface open for a slow Firebase read.
+ // Load only this account's local cache; never expose another account's device data.
+ let cached=null;try{cached=JSON.parse(localStorage.getItem("zaraCare1:"+user.uid)||"null")}catch(e){}
+ if(cached)window.zaraSetState?.(cached);else window.zaraSetState?.(freshState(user.displayName||"","","elder"));
  window.zaraRequireAuth=false;window.zaraGuestMode=false;window.render?.(true);
  try{
   const snap=await get(ref(db,"zaraCare/users/"+user.uid));
@@ -136,7 +139,7 @@ onAuthStateChanged(auth,async user=>{
  }
 });
 
-window.zaraSignOut=async()=>{authMode="signup";window.zaraRequireAuth=true;window.zaraGuestMode=false;window.zaraAuthNotice="اکاؤنٹ سے لاگ آؤٹ ہو گیا۔ دوبارہ خوش آمدید!";cloudReady=false;try{await signOut(auth)}finally{localStorage.removeItem("zaraCare1");window.zaraUser=null;window.zaraAuthReady=true;window.render?.(true)}};
+window.zaraSignOut=async()=>{authMode="signup";window.zaraRequireAuth=true;window.zaraGuestMode=false;window.zaraAuthNotice="اکاؤنٹ سے لاگ آؤٹ ہو گیا۔ دوبارہ خوش آمدید!";cloudReady=false;try{await signOut(auth)}finally{window.zaraUser=null;window.zaraAuthReady=true;window.render?.(true)}};
 window.zaraFamilyEnabled=()=>platformSettings.familyEnabled!==false;
 window.zaraIsAdmin=()=>auth.currentUser?.emailVerified===true&&auth.currentUser?.email?.toLowerCase()===ADMIN_EMAIL;
 window.zaraDb=db;window.zaraAuth=auth;window.zaraRef=ref;window.zaraGet=get;window.zaraSet=set;window.zaraUpdate=update;
