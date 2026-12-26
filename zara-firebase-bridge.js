@@ -18,6 +18,7 @@ const auth=getAuth(app), db=getDatabase(app);
 const ADMIN_EMAIL="shoaibjanax@gmail.com";
 let cloudReady=false, adSettings={bannerEnabled:false,bannerText:"",bannerUrl:"",childInterstitialEnabled:false,childInterstitialText:"",childInterstitialUrl:""}, platformSettings={announcementEnabled:false,announcementText:"",voiceEnabled:true,familyEnabled:true,sosEnabled:true};
 let authMode="login";
+window.zaraRequireAuth=false;
 window.zaraAuthNotice="";
 
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -30,18 +31,20 @@ const freshState=(name="",phone="",mode="elder")=>({
 window.zaraAuthReady=false;
 window.zaraUser=null;
 window.zaraAuthScreen=()=>`
-<section class="card space-y-3 text-right" dir="rtl">
- <div class="text-center"><div class="ico green mx-auto mb-2">♥</div><h1 class="text-2xl font-extrabold">زارا کیئر</h1><p class="text-slate-500">اپنے خاندان کے ساتھ محفوظ رابطہ</p></div>
- <div class="flex gap-2"><button class="chip flex-1 ${authMode==="login"?"on":""}" onclick="window.zaraSetAuthMode('login')">لاگ اِن</button><button class="chip flex-1 ${authMode==="signup"?"on":""}" onclick="window.zaraSetAuthMode('signup')">نیا اکاؤنٹ</button></div>
- ${authMode==="signup"?'<label class="block font-bold">پورا نام<input id="zaraName" class="in" autocomplete="name" required></label><label class="block font-bold">فون نمبر<input id="zaraPhone" class="in" type="tel" dir="ltr" autocomplete="tel"></label><label class="block font-bold">استعمال کا طریقہ<select id="zaraMode" class="in"><option value="elder">بزرگوں کا موڈ</option><option value="child">بچوں / خاندان کا موڈ</option></select></label>':""}
- <label class="block font-bold">ای میل<input id="zaraEmail" class="in" type="email" dir="ltr" autocomplete="email" required></label>
- <label class="block font-bold">پاس ورڈ<input id="zaraPassword" class="in" type="password" minlength="8" autocomplete="${authMode==="login"?"current-password":"new-password"}" required></label>
- <button class="btn w-full" onclick="window.zaraAuthAction()">${authMode==="login"?"لاگ اِن کریں":"اکاؤنٹ بنائیں"}</button>
+<section class="card space-y-4 text-right !p-5" dir="rtl">
+ <div class="rounded-3xl green p-5 text-center space-y-2"><div class="mx-auto grid place-items-center w-16 h-16 rounded-2xl bg-white/20 text-4xl">♥</div><p class="text-xs tracking-widest text-white/80">BUZURGON KA SATHI</p><h1 class="text-3xl font-extrabold">آپ کے اپنے، آپ کے ساتھ</h1><p class="text-sm text-white/90">صحت، دوائیوں اور خاندان سے رابطے کا آسان ساتھی</p></div>
+ <div class="grid grid-cols-3 gap-2 text-center text-xs"><div class="rounded-2xl bg-emerald-50 p-3">💊<b class="block">دوائی یاددہانی</b></div><div class="rounded-2xl bg-blue-50 p-3">❤️<b class="block">صحت کا ریکارڈ</b></div><div class="rounded-2xl bg-amber-50 p-3">👨‍👩‍👧<b class="block">خاندانی رابطہ</b></div></div>
+ <div class="flex gap-2"><button class="chip flex-1 ${authMode==="signup"?"on":""}" onclick="window.zaraSetAuthMode('signup')">مفت اکاؤنٹ بنائیں</button><button class="chip flex-1 ${authMode==="login"?"on":""}" onclick="window.zaraSetAuthMode('login')">لاگ اِن</button></div>
+ ${authMode==="signup"?'<label class="block font-bold">آپ کا پورا نام<input id="zaraName" class="in" autocomplete="name" placeholder="مثلاً احمد خان" required></label><label class="block font-bold">فون نمبر<input id="zaraPhone" class="in" type="tel" dir="ltr" autocomplete="tel" placeholder="03XXXXXXXXX"></label><label class="block font-bold">آپ کس کے لیے استعمال کر رہے ہیں؟<select id="zaraMode" class="in"><option value="elder">اپنے والدین / بزرگوں کے لیے</option><option value="child">اپنے لیے / خاندان کے لیے</option></select></label>':""}
+ <label class="block font-bold">ای میل<input id="zaraEmail" class="in" type="email" dir="ltr" autocomplete="email" placeholder="name@example.com" required></label>
+ <label class="block font-bold">پاس ورڈ<input id="zaraPassword" class="in" type="password" minlength="8" autocomplete="${authMode==="login"?"current-password":"new-password"}" placeholder="کم از کم 8 حروف" required></label>
+ <button class="btn w-full text-lg" onclick="window.zaraAuthAction()">${authMode==="login"?"محفوظ طریقے سے لاگ اِن کریں":"مفت اکاؤنٹ بنائیں"} ${authMode==="signup"?"✓":"→"}</button>
  ${authMode==="login"?'<button class="w-full underline text-sm" onclick="window.zaraResetPassword()">پاس ورڈ بھول گئے؟</button>':""}
  <p class="text-sm text-emerald-700 text-center" role="status">${esc(window.zaraAuthNotice)}</p><p id="zaraAuthError" class="text-sm text-red-600 text-center" role="alert"></p>
- <p class="text-xs text-slate-500 text-center">آپ کی معلومات آپ کے اکاؤنٹ کے تحت محفوظ رہیں گی۔</p>
+ <p class="text-xs text-slate-500 text-center">آپ کا ذاتی ریکارڈ آپ کے اکاؤنٹ کے تحت محفوظ رہتا ہے۔ بغیر اکاؤنٹ بھی ہوم اور مددگار صفحات دیکھ سکتے ہیں۔</p>
 </section>`;
-window.zaraSetAuthMode=m=>{authMode=m;window.zaraAuthScreen&&document.querySelector("#app")&&(document.querySelector("#app").innerHTML=window.zaraAuthScreen())};
+window.zaraSetAuthMode=m=>{authMode=m;window.zaraRequireAuth=true;window.zaraGuestMode=false;window.zaraAuthScreen&&document.querySelector("#app")&&(document.querySelector("#app").innerHTML=window.zaraAuthScreen())};
+window.zaraStartSignup=()=>{authMode="signup";window.zaraRequireAuth=true;window.zaraGuestMode=false;window.render?.(true)};
 window.zaraAuthAction=async()=>{
  const email=$("#zaraEmail")?.value.trim(),password=$("#zaraPassword")?.value||"",name=$("#zaraName")?.value.trim()||"",phone=$("#zaraPhone")?.value.trim()||"",mode=$("#zaraMode")?.value||"elder";
  const err=$("#zaraAuthError"); if(!email||password.length<8||(authMode==="signup"&&!name)){if(err)err.textContent="پورا نام، درست ای میل اور کم از کم 8 حروف کا پاس ورڈ لکھیں۔";return}
@@ -110,24 +113,30 @@ window.zaraApplyPlatformSettings=(root)=>{
  if(platformSettings.voiceEnabled===false)root.querySelectorAll('button[onclick="listen()"],button[onclick="go(\\'talk\\')"]').forEach(x=>x.remove());
 };
 onAuthStateChanged(auth,async user=>{
- window.zaraUser=user;cloudReady=false;
- if(user){
-  try{
-   if(!user.emailVerified){window.zaraAuthReady=true;window.zaraUser=null;window.zaraAuthNotice="اکاؤنٹ کھولنے سے پہلے اپنی ای میل verify کریں۔";await signOut(auth);window.render?.(true);return}
-   const snap=await Promise.race([
-    get(ref(db,"zaraCare/users/"+user.uid)),
-    new Promise((_,reject)=>setTimeout(()=>reject(new Error("محفوظ ڈیٹابیس جواب نہیں دے رہا۔ براہِ کرم دوبارہ کوشش کریں۔")),3000))
-   ]);
-   const record=snap.val();
-   if(record?.profile?.status==="blocked"){await signOut(auth);throw new Error("اس اکاؤنٹ کو منتظم نے عارضی طور پر بند کیا ہے۔")}
-   if(record?.state)window.zaraSetState?.(record.state);
-   else {let pending={};try{pending=JSON.parse(localStorage.getItem("zaraPendingProfile")||"{}")}catch(e){};const state=freshState(pending.name||user.displayName||"",pending.phone||"","elder");state.mode=pending.mode||"elder";await set(ref(db,"zaraCare/users/"+user.uid),{profile:{name:pending.name||user.displayName||"",email:user.email||"",phone:pending.phone||"",mode:state.mode,createdAt:Date.now(),status:"active"},state});localStorage.removeItem("zaraPendingProfile");window.zaraSetState?.(state)}
-   cloudReady=true;
-  }catch(e){console.error("Zara Care startup failed:",e);window.zaraAuthNotice=e?.code==="PERMISSION_DENIED"?"ڈیٹابیس کی اجازت نہیں ملی۔ منتظم سے رابطہ کریں۔":(e?.message||"محفوظ کنکشن مکمل نہیں ہو سکا۔ دوبارہ کوشش کریں۔");window.zaraAuthReady=true;window.zaraUser=null;window.render?.(true);return}
- }else cloudReady=false;
- window.zaraAuthReady=true;window.render?.(true);
+ window.zaraUser=user;cloudReady=false;window.zaraAuthReady=true;
+ if(!user){window.render?.(true);return}
+ if(!user.emailVerified){window.zaraAuthNotice="اکاؤنٹ کھولنے سے پہلے اپنی ای میل verify کریں۔";window.zaraRequireAuth=true;authMode="login";window.zaraUser=null;await signOut(auth);window.render?.(true);return}
+ // Render immediately from the local cache; never hold the interface open for a slow Firebase read.
+ window.zaraRequireAuth=false;window.zaraGuestMode=false;window.render?.(true);
+ try{
+  const snap=await get(ref(db,"zaraCare/users/"+user.uid));
+  const record=snap.val();
+  if(record?.profile?.status==="blocked"){window.zaraAuthNotice="اس اکاؤنٹ کو منتظم نے عارضی طور پر بند کیا ہے۔";window.zaraRequireAuth=true;window.zaraUser=null;await signOut(auth);window.render?.(true);return}
+  if(record?.state){window.zaraSetState?.(record.state)}
+  else{
+   let pending={};try{pending=JSON.parse(localStorage.getItem("zaraPendingProfile")||"{}")}catch(e){}
+   const state=freshState(pending.name||user.displayName||"",pending.phone||"","elder");state.mode=pending.mode||"elder";
+   await set(ref(db,"zaraCare/users/"+user.uid),{profile:{name:pending.name||user.displayName||"",email:user.email||"",phone:pending.phone||"",mode:state.mode,createdAt:Date.now(),status:"active"},state});
+   localStorage.removeItem("zaraPendingProfile");window.zaraSetState?.(state);
+  }
+  cloudReady=true;
+ }catch(e){
+  console.error("Zara Care background sync failed:",e);
+  window.toast?.("کلاؤڈ سنک میں تاخیر ہے؛ آپ ایپ استعمال کر سکتے ہیں۔ نیٹ ورک بحال ہونے پر دوبارہ کوشش ہوگی۔");
+ }
 });
-window.zaraSignOut=async()=>{await signOut(auth);localStorage.removeItem("zaraCare1")};
+
+window.zaraSignOut=async()=>{authMode="signup";window.zaraRequireAuth=true;window.zaraGuestMode=false;window.zaraAuthNotice="اکاؤنٹ سے لاگ آؤٹ ہو گیا۔ دوبارہ خوش آمدید!";cloudReady=false;try{await signOut(auth)}finally{localStorage.removeItem("zaraCare1");window.zaraUser=null;window.zaraAuthReady=true;window.render?.(true)}};
 window.zaraFamilyEnabled=()=>platformSettings.familyEnabled!==false;
 window.zaraIsAdmin=()=>auth.currentUser?.emailVerified===true&&auth.currentUser?.email?.toLowerCase()===ADMIN_EMAIL;
 window.zaraDb=db;window.zaraAuth=auth;window.zaraRef=ref;window.zaraGet=get;window.zaraSet=set;window.zaraUpdate=update;
