@@ -37,6 +37,7 @@ button,input,select{font:inherit}button,a{transition:transform .15s}button:activ
 </div>
 <script>
 const $=s=>document.querySelector(s), K='zaraCare1';
+const storageKey=()=>window.zaraStorageKey?.()||K;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const day=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return day(d)};
@@ -50,7 +51,7 @@ return{p:{parent:'فاطمہ بی بی',age:68,wa:'03001234567',wa2:'03217654321
 meds:[med(1,'دل کی گولی','tab',['m','n'],'ناشتے کے بعد',0,24),med(2,'بلڈ پریشر کی گولی','red',['m'],'ناشتے سے پہلے',0,3),med(3,'وٹامن ڈی','cap',['m'],'ناشتے کے ساتھ',30,18),med(4,'پیٹ کی گولی','cap',['a'],'کھانے کے بعد',5,9),med(5,'جوڑوں کے درد کی گولی','tab',['a'],'کھانے کے بعد',7,12)],
 ill:[{name:'دل کا مسئلہ',since:'پرانی مستقل بیماری'}],taken,checks,pr:{},times:Object.fromEntries(Object.entries(PR).map(([k,v])=>[k,v[1]])),az:{},tas:0,vit:[{d:ago(0),bp:'128/84',sugar:'118'}],rx:'',set:{rem:true,azan:true,msg:true,sound:true,rate:.9,vol:1}}}
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}S=S||demo();
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('محفوظ نہیں ہو سکا، جگہ کم ہے')}window.zaraCloudSave?.(S)};
+const save=()=>{try{localStorage.setItem(storageKey(),JSON.stringify(S))}catch(e){toast('محفوظ نہیں ہو سکا، جگہ کم ہے')}window.zaraCloudSave?.(S)};
 let page='home',step=1,draft={},snooze={};
 
 const ic=(n,c='w-6 h-6')=>`<i data-lucide="${n}" class="${c}"></i>`;
@@ -125,7 +126,7 @@ settings(){const s=S.set,sw=(k,l)=>`<label class="flex justify-between items-cen
 };
 function render(anim){window.zaraCurrentPage=page;const a=$('#app');a.className='p-4 space-y-3'+(anim?' enter':'');if(!window.zaraMinSplashDone||(!window.zaraAuthReady&&!window.zaraGuestMode)){a.innerHTML='<div class="skeleton-wrap" role="status" aria-label="ایپ لوڈ ہو رہی ہے"><div class="sk-logo sk-shimmer"></div><div class="sk-brand sk-shimmer"></div><div class="sk-title sk-shimmer"></div><div class="sk-sub sk-shimmer"></div><div class="sk-card"><div class="sk-line long sk-shimmer"></div><div class="sk-line mid sk-shimmer"></div><div class="sk-block sk-shimmer"></div><div class="sk-line short sk-shimmer"></div></div><div class="sk-card"><div class="sk-line mid sk-shimmer"></div><div class="sk-line long sk-shimmer"></div><div class="sk-line long sk-shimmer"></div></div><div class="sk-status">محفوظ کنکشن قائم کیا جا رہا ہے…</div></div>';$('#nav').innerHTML='';return}if(!window.zaraUser&&(!window.zaraGuestMode||window.zaraRequireAuth)){a.innerHTML=window.zaraAuthScreen?.()||'<div class="card text-center">لاگ اِن کریں</div>';$('#nav').innerHTML='';window.lucide?.createIcons();return}a.innerHTML=V[page]();const ad=window.zaraBannerHtml?.();if(ad)a.insertAdjacentHTML('beforeend',ad);$('#nav').innerHTML=[['home','ہوم','home'],['meds','دوائیاں','pill'],['talk','بات چیت','message-circle'],['settings','میری پروفائل','user']].map(([p,l,i])=>`<button class="text-center text-sm ${page==p?'text-[#10A362] font-bold':'text-slate-400'}" onclick="go('${p}')">${ic(i,'mx-auto w-7 h-7')}${l}</button>`).join('');window.lucide?.createIcons();window.zaraApplyPlatformSettings?.(a);window.zaraApplyPlatformSettings?.($('#nav'))}
 window.zaraGetState=()=>S;
-window.zaraSetState=(state)=>{S=state;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){};render(true)};
+window.zaraSetState=(state)=>{S=state;try{localStorage.setItem(storageKey(),JSON.stringify(S))}catch(e){};render(true)};
 window.render=render;window.toast=toast;window.say=say;
 const said={};
 setInterval(()=>{const t=new Date().toTimeString().slice(0,5),once=(k,msg)=>{k+=day()+t;if(!said[k]){said[k]=1;say(msg);toast(msg)}};if(S.set.rem)window.zaraCheckDoseAlerts?.();if(S.set.azan)for(const k in PR)if(S.az[k]!==false&&S.times[k]==t)once(k,`${PR[k][0]} کی نماز کا وقت ہو گیا ہے`);if((page=='home'||page=='meds')&&!$('#modal').innerHTML)render()},10000);
