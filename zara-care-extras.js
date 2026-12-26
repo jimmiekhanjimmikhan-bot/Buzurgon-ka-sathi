@@ -2,7 +2,7 @@
 (()=>{
  const $=id=>document.getElementById(id), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const state=()=>window.zaraGetState?.();
- const save=()=>{const s=state();if(s){window.zaraCloudSave?.(s);try{localStorage.setItem("zaraCare1",JSON.stringify(s))}catch(e){}}};
+ const save=()=>{const s=state();if(s){window.zaraCloudSave?.(s);try{localStorage.setItem(window.zaraStorageKey?.()||"zaraCare1",JSON.stringify(s))}catch(e){}}};
  const ensure=()=>{const s=state();if(!s)return null;s.extras??={appointments:[],contacts:[],familyInvite:""};return s.extras};
  const card=(title,body)=>'<section class="card space-y-2"><h2 class="text-xl font-extrabold">'+title+'</h2>'+body+'</section>';
  const render=()=>{
