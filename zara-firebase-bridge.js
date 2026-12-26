@@ -18,6 +18,7 @@ const auth=getAuth(app), db=getDatabase(app);
 const ADMIN_EMAIL="shoaibjanax@gmail.com";
 let cloudReady=false, adSettings={bannerEnabled:false,bannerText:"",bannerUrl:"",childInterstitialEnabled:false,childInterstitialText:"",childInterstitialUrl:""};
 let authMode="login";
+window.zaraAuthNotice="";
 
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=s=>document.querySelector(s);
@@ -37,7 +38,7 @@ window.zaraAuthScreen=()=>`
  <label class="block font-bold">پاس ورڈ<input id="zaraPassword" class="in" type="password" minlength="8" autocomplete="${authMode==="login"?"current-password":"new-password"}" required></label>
  <button class="btn w-full" onclick="window.zaraAuthAction()">${authMode==="login"?"لاگ اِن کریں":"اکاؤنٹ بنائیں"}</button>
  ${authMode==="login"?'<button class="w-full underline text-sm" onclick="window.zaraResetPassword()">پاس ورڈ بھول گئے؟</button>':""}
- <p id="zaraAuthError" class="text-sm text-red-600 text-center" role="alert"></p>
+ <p class="text-sm text-emerald-700 text-center" role="status">${esc(window.zaraAuthNotice)}</p><p id="zaraAuthError" class="text-sm text-red-600 text-center" role="alert"></p>
  <p class="text-xs text-slate-500 text-center">آپ کی معلومات آپ کے اکاؤنٹ کے تحت محفوظ رہیں گی۔</p>
 </section>`;
 window.zaraSetAuthMode=m=>{authMode=m;window.zaraAuthScreen&&document.querySelector("#app")&&(document.querySelector("#app").innerHTML=window.zaraAuthScreen())};
@@ -48,8 +49,11 @@ window.zaraAuthAction=async()=>{
   if(authMode==="signup"){
    const cred=await createUserWithEmailAndPassword(auth,email,password);
    await updateProfile(cred.user,{displayName:name});
-   const state=freshState(name,phone,mode);
-   await set(ref(db,"zaraCare/users/"+cred.user.uid),{profile:{name,email,phone,mode,createdAt:Date.now(),status:"active"},state});
+   localStorage.setItem("zaraPendingProfile",JSON.stringify({name,phone,mode}));
+   await sendEmailVerification(cred.user);
+   await signOut(auth);
+   authMode="login";window.zaraAuthNotice="اکاؤنٹ بن گیا ہے۔ ای میل میں verification link کھولیں، پھر لاگ اِن کریں۔";
+   window.zaraAuthReady=true;window.zaraUser=null;window.render?.(true);
   }else await signInWithEmailAndPassword(auth,email,password);
  }catch(e){if(err)err.textContent=authError(e)}
 };
@@ -102,6 +106,7 @@ onAuthStateChanged(auth,async user=>{
  window.zaraUser=user;cloudReady=false;
  if(user){
   try{
+   if(!user.emailVerified){window.zaraAuthReady=true;window.zaraUser=null;window.zaraAuthNotice="اکاؤنٹ کھولنے سے پہلے اپنی ای میل verify کریں۔";await signOut(auth);window.render?.(true);return}
    const snap=await get(ref(db,"zaraCare/users/"+user.uid));
    const record=snap.val();
    if(record?.profile?.status==="blocked"){await signOut(auth);throw new Error("اس اکاؤنٹ کو منتظم نے عارضی طور پر بند کیا ہے۔")}
