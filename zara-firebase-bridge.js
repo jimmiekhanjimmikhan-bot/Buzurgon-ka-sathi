@@ -84,14 +84,14 @@ function pendingDose(){
  return null;
 }
 window.zaraCheckDoseAlerts=()=>{
- const p=pendingDose();if(!p)return;
+ const p=pendingDose();if(!p)return;if(window.zaraSnoozedUntil>Date.now())return;
  if(window.zaraInterstitialOpen)window.zaraCloseInterstitial?.();
  if(window.zaraAlertKey===p.key)return;
  window.zaraAlertKey=p.key;
  const modal=$("#modal");if(!modal)return;
- modal.innerHTML='<div class="fixed inset-0 z-[90] bg-red-950/80 grid place-items-center p-4"><section class="card w-full max-w-[390px] text-center space-y-3" role="alertdialog" aria-modal="true"><div class="text-5xl">⏰</div><h2 class="text-2xl font-extrabold text-red-700">دوائی کا وقت ہو گیا ہے</h2><p class="text-lg">'+esc(p.name)+'</p><p class="text-sm text-slate-600">'+(p.minutes>0?p.minutes+" منٹ باقی":"براہِ کرم ابھی دوائی لیں")+'</p><button class="btn w-full" onclick="window.zaraDismissDoseAlert();toggle(\''+p.key+'\','+Number(p.id)+')">دوائی لے لی ✓</button><button class="chip w-full" onclick="window.zaraDismissDoseAlert()">مجھے یاد دلائیں</button></section></div>';
+ modal.innerHTML='<div class="fixed inset-0 z-[90] bg-red-950/80 grid place-items-center p-4"><section class="card w-full max-w-[390px] text-center space-y-3" role="alertdialog" aria-modal="true"><div class="text-5xl">⏰</div><h2 class="text-2xl font-extrabold text-red-700">دوائی کا وقت ہو گیا ہے</h2><p class="text-lg">'+esc(p.name)+'</p><p class="text-sm text-slate-600">'+(p.minutes>0?p.minutes+" منٹ باقی":"براہِ کرم ابھی دوائی لیں")+'</p><button class="btn w-full" onclick="window.zaraDismissDoseAlert();toggle(\''+p.key+'\','+Number(p.id)+')">دوائی لے لی ✓</button><button class="chip w-full" onclick="window.zaraDismissDoseAlert(true)">مجھے یاد دلائیں</button></section></div>';
 };
-window.zaraDismissDoseAlert=()=>{$("#modal").innerHTML="";window.zaraAlertKey=null};
+window.zaraDismissDoseAlert=(snooze=false)=>{$("#modal").innerHTML="";window.zaraAlertKey=null;window.zaraSnoozedUntil=snooze?Date.now()+60000:0};
 window.zaraInterstitialOpen=false;
 window.zaraShowInterstitial=()=>{
  const s=window.zaraGetState?.(),p=pendingDose();
@@ -124,7 +124,8 @@ onAuthStateChanged(auth,async user=>{
  }else cloudReady=false;
  window.zaraAuthReady=true;window.render?.(true);
 });
-window.zaraSignOut=()=>signOut(auth);
+window.zaraSignOut=async()=>{await signOut(auth);localStorage.removeItem("zaraCare1")};
+window.zaraFamilyEnabled=()=>platformSettings.familyEnabled!==false;
 window.zaraIsAdmin=()=>auth.currentUser?.emailVerified===true&&auth.currentUser?.email?.toLowerCase()===ADMIN_EMAIL;
 window.zaraDb=db;window.zaraAuth=auth;window.zaraRef=ref;window.zaraGet=get;window.zaraSet=set;window.zaraUpdate=update;
 setInterval(()=>{if(window.zaraUser)window.zaraCheckDoseAlerts?.()},5000);
