@@ -1,6 +1,6 @@
 // Zara Care Firebase bridge — isolated namespace inside the existing Haven Firebase project.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getDatabase, ref, get, set, update, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
 const firebaseConfig = {
@@ -106,13 +106,13 @@ onAuthStateChanged(auth,async user=>{
    const record=snap.val();
    if(record?.profile?.status==="blocked"){await signOut(auth);throw new Error("اس اکاؤنٹ کو منتظم نے عارضی طور پر بند کیا ہے۔")}
    if(record?.state)window.zaraSetState?.(record.state);
-   else {const state=freshState(user.displayName||"",user.phoneNumber||"","elder");await set(ref(db,"zaraCare/users/"+user.uid),{profile:{name:user.displayName||"",email:user.email||"",phone:"",mode:"elder",createdAt:Date.now(),status:"active"},state});window.zaraSetState?.(state)}
+   else {let pending={};try{pending=JSON.parse(localStorage.getItem("zaraPendingProfile")||"{}")}catch(e){};const state=freshState(pending.name||user.displayName||"",pending.phone||"","elder");state.mode=pending.mode||"elder";await set(ref(db,"zaraCare/users/"+user.uid),{profile:{name:pending.name||user.displayName||"",email:user.email||"",phone:pending.phone||"",mode:state.mode,createdAt:Date.now(),status:"active"},state});localStorage.removeItem("zaraPendingProfile");window.zaraSetState?.(state)}
    cloudReady=true;
   }catch(e){console.error(e);window.zaraAuthReady=true;window.zaraUser=null;window.render?.();return}
  }else cloudReady=false;
  window.zaraAuthReady=true;window.render?.(true);
 });
 window.zaraSignOut=()=>signOut(auth);
-window.zaraIsAdmin=()=>auth.currentUser?.email?.toLowerCase()===""+ADMIN_EMAIL;
+window.zaraIsAdmin=()=>auth.currentUser?.emailVerified===true&&auth.currentUser?.email?.toLowerCase()===ADMIN_EMAIL;
 window.zaraDb=db;window.zaraAuth=auth;window.zaraRef=ref;window.zaraGet=get;window.zaraSet=set;window.zaraUpdate=update;
 setInterval(()=>{if(window.zaraUser)window.zaraCheckDoseAlerts?.()},5000);
