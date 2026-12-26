@@ -31,7 +31,7 @@ $("loginBtn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("ema
 $("logout").onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async user=>{
  if(!user){$("login").classList.remove("hidden");$("app").classList.add("hidden");$("logout").classList.add("hidden");return}
- if((user.email||"").toLowerCase()!==ADMIN){$("error").textContent="This account is not an authorized administrator.";await signOut(auth);return}
+ if((user.email||"").toLowerCase()!==ADMIN||!user.emailVerified){$("error").textContent="Use the verified administrator email account.";await signOut(auth);return}
  $("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");$("adminEmail").textContent=user.email;
  await load();
 });
