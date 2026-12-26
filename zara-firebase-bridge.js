@@ -44,7 +44,7 @@ window.zaraAuthScreen=()=>`
 window.zaraSetAuthMode=m=>{authMode=m;window.zaraAuthScreen&&document.querySelector("#app")&&(document.querySelector("#app").innerHTML=window.zaraAuthScreen())};
 window.zaraAuthAction=async()=>{
  const email=$("#zaraEmail")?.value.trim(),password=$("#zaraPassword")?.value||"",name=$("#zaraName")?.value.trim()||"",phone=$("#zaraPhone")?.value.trim()||"",mode=$("#zaraMode")?.value||"elder";
- const err=$("#zaraAuthError"); if(!email||password.length<8){if(err)err.textContent="درست ای میل اور کم از کم 8 حروف کا پاس ورڈ لکھیں۔";return}
+ const err=$("#zaraAuthError"); if(!email||password.length<8||(authMode==="signup"&&!name)){if(err)err.textContent="پورا نام، درست ای میل اور کم از کم 8 حروف کا پاس ورڈ لکھیں۔";return}
  try{
   if(authMode==="signup"){
    const cred=await createUserWithEmailAndPassword(auth,email,password);
