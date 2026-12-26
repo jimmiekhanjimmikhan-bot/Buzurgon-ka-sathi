@@ -116,7 +116,7 @@ onAuthStateChanged(auth,async user=>{
    if(!user.emailVerified){window.zaraAuthReady=true;window.zaraUser=null;window.zaraAuthNotice="اکاؤنٹ کھولنے سے پہلے اپنی ای میل verify کریں۔";await signOut(auth);window.render?.(true);return}
    const snap=await Promise.race([
     get(ref(db,"zaraCare/users/"+user.uid)),
-    new Promise((_,reject)=>setTimeout(()=>reject(new Error("محفوظ ڈیٹابیس جواب نہیں دے رہا۔ براہِ کرم دوبارہ کوشش کریں۔")),7000))
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error("محفوظ ڈیٹابیس جواب نہیں دے رہا۔ براہِ کرم دوبارہ کوشش کریں۔")),3000))
    ]);
    const record=snap.val();
    if(record?.profile?.status==="blocked"){await signOut(auth);throw new Error("اس اکاؤنٹ کو منتظم نے عارضی طور پر بند کیا ہے۔")}
