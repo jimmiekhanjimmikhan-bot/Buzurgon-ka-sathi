@@ -6,7 +6,7 @@
  const ensure=()=>{const s=state();if(!s)return null;s.extras??={appointments:[],contacts:[],familyInvite:""};return s.extras};
  const card=(title,body)=>'<section class="card space-y-2"><h2 class="text-xl font-extrabold">'+title+'</h2>'+body+'</section>';
  const render=()=>{
-  const s=state(),x=ensure(),root=document.querySelector("#app");if(!s||!x||!root||!window.zaraUser)return;
+  const s=state(),x=ensure(),root=document.querySelector("#app");if(!s||!x||!root||!window.zaraUser)return;if(window.zaraCurrentPage!=="settings"){document.getElementById("zaraExtras")?.remove();return;}
   const low=(s.meds||[]).filter(m=>Number(m.stock)<=5);
   const today=new Date().toISOString().slice(0,10);
   const appts=x.appointments||[],contacts=x.contacts||[];
