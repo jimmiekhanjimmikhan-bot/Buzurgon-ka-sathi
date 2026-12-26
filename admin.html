@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zara Care — Admin Console</title><style>
+:root{font-family:Inter,system-ui,sans-serif;color:#14213d;background:#f2f5f3}*{box-sizing:border-box}body{margin:0}.wrap{max-width:1100px;margin:auto;padding:24px}.panel{background:white;border:1px solid #dce7df;border-radius:18px;padding:20px;margin:14px 0;box-shadow:0 8px 24px #163b2510}h1,h2{margin:0 0 12px}.muted{color:#64748b}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.stat{font-size:30px;font-weight:800}.field{display:block;font-weight:650;margin:10px 0}.field input,.field textarea,.field select{width:100%;padding:12px;border:1px solid #cbd5d1;border-radius:10px;margin-top:5px;font:inherit}.btn{background:#0b8f58;color:white;border:0;border-radius:10px;padding:12px 18px;font-weight:700;cursor:pointer}.btn.dark{background:#172b23}.btn.red{background:#b42318}.btn.gray{background:#e8efeb;color:#14213d}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.hidden{display:none!important}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #e5ebe7;font-size:14px}small{color:#64748b}.notice{padding:12px;background:#fff7db;border-radius:10px;margin:10px 0}pre{white-space:pre-wrap;word-break:break-word}@media(max-width:600px){.wrap{padding:12px}.panel{padding:14px}td,th{padding:7px;font-size:12px}}
+</style></head><body><main class="wrap">
+<header class="row" style="justify-content:space-between"><div><h1>Zara Care Admin</h1><p class="muted">Senior-care platform control center</p></div><button id="logout" class="btn dark hidden">Sign out</button></header>
+<section id="login" class="panel" style="max-width:440px"><h2>Administrator sign in</h2><p class="muted">Restricted to the configured administrator account.</p><label class="field">Email<input id="email" type="email" autocomplete="username"></label><label class="field">Password<input id="password" type="password" autocomplete="current-password"></label><button id="loginBtn" class="btn">Sign in</button><p id="error" style="color:#b42318"></p></section>
+<div id="app" class="hidden">
+<div class="notice">Admin account: <b id="adminEmail"></b>. User data is private; open records only when needed for support.</div>
+<section class="grid"><div class="panel"><small>Registered accounts</small><div class="stat" id="userCount">—</div></div><div class="panel"><small>Active accounts</small><div class="stat" id="activeCount">—</div></div><div class="panel"><small>Blocked accounts</small><div class="stat" id="blockedCount">—</div></div></section>
+<section class="panel"><h2>Advertisement controls</h2><p class="muted">These settings obey the app's fixed safety rules. Admin cannot override medicine-alert suppression or show interstitials in elder mode.</p>
+<label class="field"><input id="bannerEnabled" type="checkbox"> Enable small banner (normal app screens)</label>
+<label class="field">Banner text<input id="bannerText" maxlength="120"></label><label class="field">Banner destination URL (https only)<input id="bannerUrl" type="url" placeholder="https://example.com"></label>
+<hr><label class="field"><input id="childInterstitialEnabled" type="checkbox"> Enable full-screen ad after saving medicine in child mode only</label>
+<label class="field">Child-mode interstitial message<input id="childInterstitialText" maxlength="180"></label><label class="field">Child-mode destination URL (https only)<input id="childInterstitialUrl" type="url"></label>
+<button id="saveAds" class="btn">Save advertisement settings</button><p id="adsMsg" class="muted"></p></section>
+<section class="panel"><h2>Platform settings</h2><div class="grid">
+<label class="field"><input id="announcementEnabled" type="checkbox"> Show platform announcement</label><label class="field">Announcement text<input id="announcementText" maxlength="180"></label>
+<label class="field"><input id="voiceEnabled" type="checkbox" checked> Voice assistant enabled</label><label class="field"><input id="familyEnabled" type="checkbox" checked> Family updates enabled</label><label class="field"><input id="sosEnabled" type="checkbox" checked> Emergency SOS enabled</label>
+</div><button id="savePlatform" class="btn">Save platform settings</button><p id="platformMsg" class="muted"></p></section>
+<section class="panel"><div class="row" style="justify-content:space-between"><h2>Registered users</h2><button id="export" class="btn gray">Export user list JSON</button></div><div style="overflow:auto"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Mode</th><th>Status</th><th>Actions</th></tr></thead><tbody id="users"></tbody></table></div></section>
+<section class="panel"><h2>Safety policy — locked</h2><ul><li>Ads never cover, overlap, or hide app buttons.</li><li>No ads from five minutes before a medicine dose until it is marked taken.</li><li>Full-screen ads only after a child-mode medicine save.</li><li>Elder mode never receives full-screen ads.</li><li>Medicine alert immediately dismisses any interstitial and takes priority.</li></ul></section>
+</div></main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import {getDatabase,ref,get,set,update} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+const cfg={apiKey:"AIzaSyAG4zQ_tn3KQKJcEu5s2hbcXD2Vhmm8rZDA",authDomain:"havean-74940.firebaseapp.com",databaseURL:"https://havean-74940-default-rtdb.firebaseio.com/",projectId:"havean-74940",storageBucket:"havean-74940.firebasestorage.app",messagingSenderId:"678291515137",appId:"1:678291515137:web:21399e66e98fa01f361d00",measurementId:"G-X6TQNHFN6Q"};
+const app=initializeApp(cfg,"zara-admin"),auth=getAuth(app),db=getDatabase(app),ADMIN="shoaibjanax@gmail.com";
+const $=id=>document.getElementById(id),safeUrl=v=>!v||v.startsWith("https://")?v:"";
+let users={},blocked={},settings={};
+$("loginBtn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(e){$("error").textContent=e.message}};
+$("logout").onclick=()=>signOut(auth);
+onAuthStateChanged(auth,async user=>{
+ if(!user){$("login").classList.remove("hidden");$("app").classList.add("hidden");$("logout").classList.add("hidden");return}
+ if((user.email||"").toLowerCase()!==ADMIN){$("error").textContent="This account is not an authorized administrator.";await signOut(auth);return}
+ $("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");$("adminEmail").textContent=user.email;
+ await load();
+});
+async function load(){
+ const [u,b,s]=await Promise.all([get(ref(db,"zaraCare/users")),get(ref(db,"zaraCare/blocked")),get(ref(db,"zaraCare/settings/public"))]);
+ users=u.val()||{};blocked=b.val()||{};settings=s.val()||{};
+ const rows=Object.entries(users);$("userCount").textContent=rows.length;$("activeCount").textContent=rows.filter(([id,v])=>!blocked[id]&&v.profile?.status!=="blocked").length;$("blockedCount").textContent=Object.keys(blocked).length;
+ $("users").innerHTML=rows.map(([id,v])=>{const p=v.profile||{},isBlocked=!!blocked[id];return '<tr><td>'+esc(p.name||"—")+'</td><td>'+esc(p.email||"—")+'</td><td>'+esc(p.phone||"—")+'</td><td>'+esc(p.mode||"elder")+'</td><td>'+(isBlocked?"Blocked":"Active")+'</td><td><button class="btn '+(isBlocked?"gray":"red")+'" data-id="'+esc(id)+'" data-block="'+(!isBlocked)+'">'+(isBlocked?"Unblock":"Block")+'</button></td></tr>'}).join("")||'<tr><td colspan="6">No registered accounts yet.</td></tr>';
+ document.querySelectorAll("[data-id]").forEach(btn=>btn.onclick=()=>toggleBlock(btn.dataset.id,btn.dataset.block==="true"));
+ for(const k of ["bannerEnabled","childInterstitialEnabled","announcementEnabled","voiceEnabled","familyEnabled","sosEnabled"])$(k).checked=!!settings[k];
+ for(const k of ["bannerText","bannerUrl","childInterstitialText","childInterstitialUrl","announcementText"])$(k).value=settings[k]||"";
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function toggleBlock(uid,block){if(block){await set(ref(db,"zaraCare/blocked/"+uid),true);await update(ref(db,"zaraCare/users/"+uid+"/profile"),{status:"blocked"})}else{await set(ref(db,"zaraCare/blocked/"+uid),null);await update(ref(db,"zaraCare/users/"+uid+"/profile"),{status:"active"})}await load()}
+$("saveAds").onclick=async()=>{const x={bannerEnabled:$("bannerEnabled").checked,bannerText:$("bannerText").value.trim(),bannerUrl:safeUrl($("bannerUrl").value.trim()),childInterstitialEnabled:$("childInterstitialEnabled").checked,childInterstitialText:$("childInterstitialText").value.trim(),childInterstitialUrl:safeUrl($("childInterstitialUrl").value.trim())};await update(ref(db,"zaraCare/settings/public"),x);$("adsMsg").textContent="Advertisement settings saved."};
+$("savePlatform").onclick=async()=>{const x={announcementEnabled:$("announcementEnabled").checked,announcementText:$("announcementText").value.trim(),voiceEnabled:$("voiceEnabled").checked,familyEnabled:$("familyEnabled").checked,sosEnabled:$("sosEnabled").checked};await update(ref(db,"zaraCare/settings/public"),x);$("platformMsg").textContent="Platform settings saved."};
+$("export").onclick=()=>{const data=JSON.stringify(Object.fromEntries(Object.entries(users).map(([id,v])=>[id,{profile:v.profile||{},status:blocked[id]?"blocked":"active"}])),null,2),blob=new Blob([data],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="zara-care-users.json";a.click();URL.revokeObjectURL(url)};
+</script></body></html>
