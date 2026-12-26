@@ -1,17 +1,17 @@
-// Zara Care Firebase bridge — isolated namespace inside the existing Haven Firebase project.
+// Zara Care Firebase bridge — isolated /zaraCare namespace inside the Almari Firebase project.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getDatabase, ref, get, set, update, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAG4zQ_tn3KQKJcEu5s2hbcXD2Vhmm8rZDA",
-  authDomain: "havean-74940.firebaseapp.com",
-  databaseURL: "https://havean-74940-default-rtdb.firebaseio.com/",
-  projectId: "havean-74940",
-  storageBucket: "havean-74940.firebasestorage.app",
-  messagingSenderId: "678291515137",
-  appId: "1:678291515137:web:21399e66e98fa01f361d00",
-  measurementId: "G-X6TQNHFN6Q"
+  apiKey: "AIzaSyDYPl0vUnY9xMJkhW_KAHJ1HlPDlQ7TdOo",
+  authDomain: "almari-f7c28.firebaseapp.com",
+  databaseURL: "https://almari-f7c28-default-rtdb.firebaseio.com",
+  projectId: "almari-f7c28",
+  storageBucket: "almari-f7c28.firebasestorage.app",
+  messagingSenderId: "439667012083",
+  appId: "1:439667012083:web:eb98a7ca0e906936d82286",
+  measurementId: "G-19GSTX18PW"
 };
 const app=initializeApp(firebaseConfig,"zara-care");
 const auth=getAuth(app), db=getDatabase(app);
