@@ -67,7 +67,7 @@ const late=()=>{const now=new Date();return doses().filter(d=>{const[h,mi]=SLOT[
 const nextDose=()=>{const l=doses().filter(d=>!d.done);return l.find(d=>SLOT[d.s][1]>=new Date().toTimeString().slice(0,5))||l[0]};
 const nextText=()=>{const d=nextDose();return d?`اگلی دوائی ${d.m.name} ہے، وقت ${SLOT[d.s][2]} بجے، ${d.m.meal}`:'ماشاءاللہ، آج کی تمام دوائیاں لے لی گئی ہیں'};
 
-function toggle(k,id){const t=S.taken[day()]??={},m=S.meds.find(x=>x.id==id);if(t[k]){delete t[k];m.stock++}else{if(m.stock<1)return toast('دوائی ختم ہے، پہلے اسٹاک منگوائیں');t[k]=1;m.stock--;say('شاباش! دوائی لے لی');if(S.set.msg)wa(`السلام علیکم! ${S.p.parent} نے ${m.name} لے لی ہے۔`)}save();render()}
+function toggle(k,id){const t=S.taken[day()]??={},m=S.meds.find(x=>x.id==id);if(t[k]){delete t[k];m.stock++}else{if(m.stock<1)return toast('دوائی ختم ہے، پہلے اسٹاک منگوائیں');t[k]=1;m.stock--;say('شاباش! دوائی لے لی');if(S.set.msg&&window.zaraFamilyEnabled?.()!==false)wa(`السلام علیکم! ${S.p.parent} نے ${m.name} لے لی ہے۔`)}save();render()}
 function fine(){S.checks[day()]=new Date().toTimeString().slice(0,5);save();wa(`السلام علیکم بیٹا! میں ٹھیک ہوں۔ — ${S.p.parent}`);render()}
 function lateMsg(){wa(`توجہ دیں: ${S.p.parent} کی یہ دوائی ابھی نشان زد نہیں ہوئی: ${late().map(d=>d.m.name).join('، ')}۔ براہ کرم فون کریں۔`)}
 function refill(id){const m=S.meds.find(x=>x.id==id);wa(`بیٹا، ${m.name} ختم ہونے والی ہے۔ صرف ${m.stock} باقی ہیں، براہ کرم منگوا دیں۔`)}
