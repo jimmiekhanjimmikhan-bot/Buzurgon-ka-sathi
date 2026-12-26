@@ -114,13 +114,16 @@ onAuthStateChanged(auth,async user=>{
  if(user){
   try{
    if(!user.emailVerified){window.zaraAuthReady=true;window.zaraUser=null;window.zaraAuthNotice="اکاؤنٹ کھولنے سے پہلے اپنی ای میل verify کریں۔";await signOut(auth);window.render?.(true);return}
-   const snap=await get(ref(db,"zaraCare/users/"+user.uid));
+   const snap=await Promise.race([
+    get(ref(db,"zaraCare/users/"+user.uid)),
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error("محفوظ ڈیٹابیس جواب نہیں دے رہا۔ براہِ کرم دوبارہ کوشش کریں۔")),7000))
+   ]);
    const record=snap.val();
    if(record?.profile?.status==="blocked"){await signOut(auth);throw new Error("اس اکاؤنٹ کو منتظم نے عارضی طور پر بند کیا ہے۔")}
    if(record?.state)window.zaraSetState?.(record.state);
    else {let pending={};try{pending=JSON.parse(localStorage.getItem("zaraPendingProfile")||"{}")}catch(e){};const state=freshState(pending.name||user.displayName||"",pending.phone||"","elder");state.mode=pending.mode||"elder";await set(ref(db,"zaraCare/users/"+user.uid),{profile:{name:pending.name||user.displayName||"",email:user.email||"",phone:pending.phone||"",mode:state.mode,createdAt:Date.now(),status:"active"},state});localStorage.removeItem("zaraPendingProfile");window.zaraSetState?.(state)}
    cloudReady=true;
-  }catch(e){console.error(e);window.zaraAuthReady=true;window.zaraUser=null;window.render?.();return}
+  }catch(e){console.error("Zara Care startup failed:",e);window.zaraAuthNotice=e?.code==="PERMISSION_DENIED"?"ڈیٹابیس کی اجازت نہیں ملی۔ منتظم سے رابطہ کریں۔":(e?.message||"محفوظ کنکشن مکمل نہیں ہو سکا۔ دوبارہ کوشش کریں۔");window.zaraAuthReady=true;window.zaraUser=null;window.render?.(true);return}
  }else cloudReady=false;
  window.zaraAuthReady=true;window.render?.(true);
 });
