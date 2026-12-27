@@ -146,7 +146,8 @@ onAuthStateChanged(auth,async user=>{
    localStorage.removeItem("zaraPendingProfile");window.zaraSetState?.(state);
   }
   cloudReady=true;cloudSyncError='';window.zaraCloudStatus='connected';
-  if(pendingCloudState)await window.zaraCloudSave(pendingCloudState);\n  if(user.email?.toLowerCase()===ADMIN_EMAIL){try{const articleSnap=await get(ref(db,"zaraCare/articles"));if(!articleSnap.exists()&&Array.isArray(window.zaraDefaultArticles)){const seed=Object.fromEntries(window.zaraDefaultArticles.map(a=>[a.id,a]));await set(ref(db,"zaraCare/articles"),seed)}}catch(articleSeedError){console.warn("Firebase article seed skipped; built-in public articles remain available.",articleSeedError)}}
+  if(pendingCloudState)await window.zaraCloudSave(pendingCloudState);
+  if(user.email?.toLowerCase()===ADMIN_EMAIL){try{const articleSnap=await get(ref(db,"zaraCare/articles"));if(!articleSnap.exists()&&Array.isArray(window.zaraDefaultArticles)){const seed=Object.fromEntries(window.zaraDefaultArticles.map(a=>[a.id,a]));await set(ref(db,"zaraCare/articles"),seed)}}catch(articleSeedError){console.warn("Firebase article seed skipped; built-in public articles remain available.",articleSeedError)}}
  }catch(e){
   cloudReady=false;cloudSyncError=e?.code||e?.message||'unknown';window.zaraCloudStatus='error';pendingCloudState=window.zaraGetState?.()||pendingCloudState;
   console.error("Zara Care background sync failed:",e);
