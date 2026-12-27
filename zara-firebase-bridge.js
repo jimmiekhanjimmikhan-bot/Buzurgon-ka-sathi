@@ -153,7 +153,7 @@ onAuthStateChanged(auth,async user=>{
  }
 });
 
-window.zaraSignOut=async()=>{cloudReady=false;pendingCloudState=null;window.zaraRequireAuth=false;window.zaraGuestMode=true;window.zaraAuthNotice="آپ کامیابی سے لاگ آؤٹ ہو گئے ہیں۔";try{await signOut(auth);window.zaraUser=null;window.zaraAuthReady=true;window.zaraGo?.('home');window.render?.(true);window.toast?.(window.zaraAuthNotice)}catch(e){console.error("Zara logout failed:",e);window.zaraRequireAuth=false;window.zaraGuestMode=true;window.zaraAuthNotice="لاگ آؤٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔";window.toast?.(window.zaraAuthNotice);window.render?.(true)}};
+window.zaraSignOut=async()=>{cloudReady=false;pendingCloudState=null;window.zaraRequireAuth=false;window.zaraGuestMode=true;window.zaraResetToGuestState?.();window.zaraAuthNotice="آپ کامیابی سے لاگ آؤٹ ہو گئے ہیں۔";try{await signOut(auth);window.zaraUser=null;window.zaraAuthReady=true;window.zaraGo?.('home');window.render?.(true);window.toast?.(window.zaraAuthNotice)}catch(e){console.error("Zara logout failed:",e);window.zaraRequireAuth=false;window.zaraGuestMode=true;window.zaraAuthNotice="لاگ آؤٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔";window.toast?.(window.zaraAuthNotice);window.render?.(true)}};
 window.zaraFamilyEnabled=()=>platformSettings.familyEnabled!==false;
 window.zaraIsAdmin=()=>auth.currentUser?.emailVerified===true&&auth.currentUser?.email?.toLowerCase()===ADMIN_EMAIL;
 window.zaraDb=db;window.zaraAuth=auth;window.zaraRef=ref;window.zaraGet=get;window.zaraSet=set;window.zaraUpdate=update;
