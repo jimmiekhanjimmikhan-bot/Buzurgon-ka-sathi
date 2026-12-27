@@ -119,7 +119,7 @@ window.zaraShowInterstitial=()=>{
  modal.innerHTML='<div class="fixed inset-0 z-[70] bg-slate-950 text-white grid place-items-center p-6"><section class="w-full max-w-md text-center space-y-5"><small class="text-slate-300">اشتہار</small><h2 class="text-3xl font-extrabold">شکریہ!</h2><p class="text-lg">'+text+'</p>'+(url.startsWith("https://")?'<a class="btn w-full" href="'+esc(url)+'" target="_blank" rel="noopener">مزید دیکھیں</a>':"")+'<button class="btn w-full !bg-emerald-600" onclick="window.zaraCloseInterstitial()">جاری رکھیں</button></section></div>';
 };
 window.zaraCloseInterstitial=()=>{window.zaraInterstitialOpen=false;$("#modal").innerHTML="";window.zaraCheckDoseAlerts?.()};
-onValue(ref(db,"zaraCare/settings/public"),snap=>{const v=snap.val()||{};adSettings={...adSettings,...v};platformSettings={...platformSettings,...v};if(window.zaraUser&&typeof window.render==="function")window.render()},e=>{console.error('Public settings read failed',e);window.zaraCloudStatus='error'});
+onValue(ref(db,"zaraCare/settings/public"),snap=>{const v=snap.val()||{};adSettings={...adSettings,...v};platformSettings={...platformSettings,...v};if(window.zaraUser&&typeof window.render==="function")window.render()},e=>{console.error('Public settings read failed',e);window.zaraCloudStatus='error'});\nonValue(ref(db,"zaraCare/articles"),snap=>{const raw=snap.val()||{};window.zaraArticlesData=Array.isArray(raw)?raw:Object.entries(raw).map(([id,value])=>({...value,id}));if(typeof window.render==="function"&&(window.zaraCurrentPage==="articles"||window.zaraCurrentPage==="article"||window.zaraCurrentPage==="home"))window.render()},e=>{window.zaraArticlesData=[];console.warn("Public articles could not load from Firebase; built-in articles remain available.",e)});
 window.zaraApplyPlatformSettings=(root)=>{
  if(platformSettings.sosEnabled===false)root.querySelectorAll('button[onclick="sos()"]').forEach(x=>x.remove());
  if(platformSettings.familyEnabled===false)root.querySelectorAll('button[onclick="fine()"],button[onclick="lateMsg()"]').forEach(x=>x.remove());
@@ -127,7 +127,7 @@ window.zaraApplyPlatformSettings=(root)=>{
 };
 onAuthStateChanged(auth,async user=>{
  window.zaraUser=user;cloudReady=false;window.zaraAuthReady=true;window.zaraGuestMode=false;
- if(!user){if(!window.zaraRequireAuth){window.zaraGuestMode=true;window.zaraGo?.('home')}window.render?.(true);return}
+ if(!user){if(!window.zaraRequireAuth)window.zaraGuestMode=true;window.render?.(true);return}
  if(!user.emailVerified){window.zaraAuthNotice="اکاؤنٹ کھولنے سے پہلے اپنی ای میل verify کریں۔";window.zaraRequireAuth=true;authMode="login";window.zaraUser=null;await signOut(auth);window.render?.(true);return}
  // Load only this account's local cache; never expose another account's device data.
  let cached=null;try{cached=JSON.parse(localStorage.getItem("zaraCare1:"+user.uid)||"null")}catch(e){}
@@ -153,7 +153,7 @@ onAuthStateChanged(auth,async user=>{
  }
 });
 
-window.zaraSignOut=async()=>{cloudReady=false;pendingCloudState=null;window.zaraRequireAuth=false;window.zaraGuestMode=true;window.zaraResetToGuestState?.();window.zaraAuthNotice="آپ کامیابی سے لاگ آؤٹ ہو گئے ہیں۔";try{await signOut(auth);window.zaraUser=null;window.zaraAuthReady=true;window.zaraGo?.('home');window.render?.(true);window.toast?.(window.zaraAuthNotice)}catch(e){console.error("Zara logout failed:",e);window.zaraRequireAuth=false;window.zaraGuestMode=true;window.zaraAuthNotice="لاگ آؤٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔";window.toast?.(window.zaraAuthNotice);window.render?.(true)}};
+window.zaraSignOut=async()=>{const returnPage=window.zaraCurrentPage||'home';cloudReady=false;pendingCloudState=null;window.zaraRequireAuth=false;window.zaraUser=null;window.zaraGuestMode=true;window.zaraAuthNotice="آپ کامیابی سے لاگ آؤٹ ہو گئے ہیں۔";window.zaraResetToGuestState?.();try{await signOut(auth);window.zaraUser=null;window.zaraAuthReady=true;window.zaraGuestMode=true;if(window.zaraCurrentPage!==returnPage)window.zaraGo?.(returnPage);window.render?.(true);window.toast?.(window.zaraAuthNotice)}catch(e){console.error("Zara logout failed:",e);window.zaraUser=auth.currentUser;window.zaraGuestMode=!auth.currentUser;window.zaraAuthNotice="لاگ آؤٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔";window.toast?.(window.zaraAuthNotice);window.render?.(true)}};
 window.zaraFamilyEnabled=()=>platformSettings.familyEnabled!==false;
 window.zaraIsAdmin=()=>auth.currentUser?.emailVerified===true&&auth.currentUser?.email?.toLowerCase()===ADMIN_EMAIL;
 window.zaraDb=db;window.zaraAuth=auth;window.zaraRef=ref;window.zaraGet=get;window.zaraSet=set;window.zaraUpdate=update;
