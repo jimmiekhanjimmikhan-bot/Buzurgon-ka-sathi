@@ -50,6 +50,7 @@
           ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'shoaibjanax@gmail.com'"
         }
       },
+      "articles": { ".read": true, ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'shoaibjanax@gmail.com'" },
       "blocked": {
         ".read": "auth != null && auth.token.email_verified === true && auth.token.email === 'shoaibjanax@gmail.com'",
         ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'shoaibjanax@gmail.com'"
