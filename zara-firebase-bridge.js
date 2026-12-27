@@ -16,7 +16,7 @@ const firebaseConfig = {
 const app=initializeApp(firebaseConfig,"zara-care");
 const auth=getAuth(app), db=getDatabase(app);
 const ADMIN_EMAIL="shoaibjanax@gmail.com";
-let cloudReady=false, adSettings={bannerEnabled:false,bannerText:"",bannerUrl:"",childInterstitialEnabled:false,childInterstitialText:"",childInterstitialUrl:""}, platformSettings={announcementEnabled:false,announcementText:"",voiceEnabled:true,familyEnabled:true,sosEnabled:true};
+let cloudReady=false, pendingCloudState=null, cloudSyncError='', adSettings={bannerEnabled:false,bannerText:"",bannerUrl:"",childInterstitialEnabled:false,childInterstitialText:"",childInterstitialUrl:""}, platformSettings={announcementEnabled:false,announcementText:"",voiceEnabled:true,familyEnabled:true,sosEnabled:true};
 let authMode="login";
 window.zaraRequireAuth=false;
 window.zaraStorageKey=()=>auth.currentUser?('zaraCare1:'+auth.currentUser.uid):'zaraCare1';
@@ -64,9 +64,21 @@ window.zaraAuthAction=async()=>{
 window.zaraResetPassword=async()=>{const email=$("#zaraEmail")?.value.trim();const err=$("#zaraAuthError");if(!email){if(err)err.textContent="پہلے ای میل لکھیں۔";return}try{await sendPasswordResetEmail(auth,email);if(err)err.textContent="پاس ورڈ ری سیٹ ای میل بھیج دی گئی ہے۔"}catch(e){if(err)err.textContent=authError(e)}};
 function authError(e){return ({ "auth/email-already-in-use":"یہ ای میل پہلے سے رجسٹرڈ ہے۔","auth/invalid-credential":"ای میل یا پاس ورڈ درست نہیں۔","auth/weak-password":"پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے۔","auth/invalid-email":"ای میل درست نہیں۔","auth/too-many-requests":"کچھ دیر بعد دوبارہ کوشش کریں۔","auth/network-request-failed":"انٹرنیٹ کنکشن چیک کریں۔"})[e.code]||"لاگ اِن مکمل نہیں ہوا۔ دوبارہ کوشش کریں۔"}
 window.zaraCloudSave=async state=>{
- if(!cloudReady||!auth.currentUser)return;
- try{await set(ref(db,"zaraCare/users/"+auth.currentUser.uid+"/state"),state)}catch(e){console.error("Cloud save failed",e);window.toast?.("کلاؤڈ پر محفوظ نہیں ہو سکا")}
+ if(!auth.currentUser){try{localStorage.setItem(window.zaraStorageKey(),JSON.stringify(state))}catch(e){};return false}
+ pendingCloudState=state;
+ if(!cloudReady)return false;
+ try{await set(ref(db,"zaraCare/users/"+auth.currentUser.uid+"/state"),state);pendingCloudState=null;cloudSyncError='';window.zaraCloudStatus='connected';return true}
+ catch(e){cloudSyncError=e?.code||e?.message||'unknown';window.zaraCloudStatus='error';console.error("Cloud save failed",e);window.toast?.("کلاؤڈ پر محفوظ نہیں ہو سکا؛ دوبارہ کوشش کریں۔");return false}
 };
+window.zaraRetryCloudSync=async()=>{
+ const user=auth.currentUser;if(!user)return false;
+ try{const snap=await get(ref(db,"zaraCare/users/"+user.uid));const record=snap.val();
+  if(record?.state)window.zaraSetState?.(record.state);
+  else if(pendingCloudState)await set(ref(db,"zaraCare/users/"+user.uid+"/state"),pendingCloudState);
+  cloudReady=true;cloudSyncError='';window.zaraCloudStatus='connected';window.toast?.("Firebase database دوبارہ connect ہو گیا ہے۔");return true;
+ }catch(e){cloudReady=false;cloudSyncError=e?.code||e?.message||'unknown';window.zaraCloudStatus='error';window.toast?.("Firebase connect نہیں ہوا: "+cloudSyncError);return false}
+};
+onValue(ref(db,'.info/connected'),snap=>{window.zaraDbConnected=!!snap.val();if(!snap.val())window.zaraCloudStatus='offline'},e=>{window.zaraDbConnected=false;window.zaraCloudStatus='error';console.error('Realtime Database connection monitor failed',e)});
 window.zaraBannerHtml=()=>{
  const announcement=platformSettings.announcementEnabled&&platformSettings.announcementText?'<aside class="card !p-2 !mt-3 text-center bg-amber-50 border border-amber-200" role="status">'+esc(platformSettings.announcementText)+'</aside>':"";
  if(pendingDose())return announcement;
@@ -107,15 +119,15 @@ window.zaraShowInterstitial=()=>{
  modal.innerHTML='<div class="fixed inset-0 z-[70] bg-slate-950 text-white grid place-items-center p-6"><section class="w-full max-w-md text-center space-y-5"><small class="text-slate-300">اشتہار</small><h2 class="text-3xl font-extrabold">شکریہ!</h2><p class="text-lg">'+text+'</p>'+(url.startsWith("https://")?'<a class="btn w-full" href="'+esc(url)+'" target="_blank" rel="noopener">مزید دیکھیں</a>':"")+'<button class="btn w-full !bg-emerald-600" onclick="window.zaraCloseInterstitial()">جاری رکھیں</button></section></div>';
 };
 window.zaraCloseInterstitial=()=>{window.zaraInterstitialOpen=false;$("#modal").innerHTML="";window.zaraCheckDoseAlerts?.()};
-onValue(ref(db,"zaraCare/settings/public"),snap=>{const v=snap.val()||{};adSettings={...adSettings,...v};platformSettings={...platformSettings,...v};if(window.zaraUser&&typeof window.render==="function")window.render()});
+onValue(ref(db,"zaraCare/settings/public"),snap=>{const v=snap.val()||{};adSettings={...adSettings,...v};platformSettings={...platformSettings,...v};if(window.zaraUser&&typeof window.render==="function")window.render()},e=>{console.error('Public settings read failed',e);window.zaraCloudStatus='error'});
 window.zaraApplyPlatformSettings=(root)=>{
  if(platformSettings.sosEnabled===false)root.querySelectorAll('button[onclick="sos()"]').forEach(x=>x.remove());
  if(platformSettings.familyEnabled===false)root.querySelectorAll('button[onclick="fine()"],button[onclick="lateMsg()"]').forEach(x=>x.remove());
  if(platformSettings.voiceEnabled===false)root.querySelectorAll('button[onclick="listen()"],button[onclick="go(\\'talk\\')"]').forEach(x=>x.remove());
 };
 onAuthStateChanged(auth,async user=>{
- window.zaraUser=user;cloudReady=false;window.zaraAuthReady=true;
- if(!user){window.render?.(true);return}
+ window.zaraUser=user;cloudReady=false;window.zaraAuthReady=true;window.zaraGuestMode=false;
+ if(!user){if(!window.zaraRequireAuth){window.zaraGuestMode=true;window.zaraGo?.('home')}window.render?.(true);return}
  if(!user.emailVerified){window.zaraAuthNotice="اکاؤنٹ کھولنے سے پہلے اپنی ای میل verify کریں۔";window.zaraRequireAuth=true;authMode="login";window.zaraUser=null;await signOut(auth);window.render?.(true);return}
  // Load only this account's local cache; never expose another account's device data.
  let cached=null;try{cached=JSON.parse(localStorage.getItem("zaraCare1:"+user.uid)||"null")}catch(e){}
@@ -132,14 +144,16 @@ onAuthStateChanged(auth,async user=>{
    await set(ref(db,"zaraCare/users/"+user.uid),{profile:{name:pending.name||user.displayName||"",email:user.email||"",phone:pending.phone||"",mode:state.mode,createdAt:Date.now(),status:"active"},state});
    localStorage.removeItem("zaraPendingProfile");window.zaraSetState?.(state);
   }
-  cloudReady=true;
+  cloudReady=true;cloudSyncError='';window.zaraCloudStatus='connected';
+  if(pendingCloudState)await window.zaraCloudSave(pendingCloudState);
  }catch(e){
+  cloudReady=false;cloudSyncError=e?.code||e?.message||'unknown';window.zaraCloudStatus='error';pendingCloudState=window.zaraGetState?.()||pendingCloudState;
   console.error("Zara Care background sync failed:",e);
-  window.toast?.("کلاؤڈ سنک میں تاخیر ہے؛ آپ ایپ استعمال کر سکتے ہیں۔ نیٹ ورک بحال ہونے پر دوبارہ کوشش ہوگی۔");
+  window.toast?.("Firebase database سے رابطہ نہیں ہو سکا ("+cloudSyncError+")۔ انٹرنیٹ چیک کریں، پھر پروفائل میں دوبارہ کوشش کریں۔");
  }
 });
 
-window.zaraSignOut=async()=>{authMode="signup";window.zaraRequireAuth=true;window.zaraGuestMode=false;cloudReady=false;try{await signOut(auth);window.zaraUser=null;window.zaraAuthReady=true;window.zaraAuthNotice="آپ کامیابی سے لاگ آؤٹ ہو گئے ہیں۔";window.render?.(true)}catch(e){console.error("Zara logout failed:",e);window.zaraRequireAuth=false;window.zaraAuthNotice="لاگ آؤٹ نہیں ہو سکا۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔";window.toast?.(window.zaraAuthNotice);window.render?.(true)}};
+window.zaraSignOut=async()=>{cloudReady=false;pendingCloudState=null;window.zaraRequireAuth=false;window.zaraGuestMode=true;window.zaraAuthNotice="آپ کامیابی سے لاگ آؤٹ ہو گئے ہیں۔";try{await signOut(auth);window.zaraUser=null;window.zaraAuthReady=true;window.zaraGo?.('home');window.render?.(true);window.toast?.(window.zaraAuthNotice)}catch(e){console.error("Zara logout failed:",e);window.zaraRequireAuth=false;window.zaraGuestMode=true;window.zaraAuthNotice="لاگ آؤٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔";window.toast?.(window.zaraAuthNotice);window.render?.(true)}};
 window.zaraFamilyEnabled=()=>platformSettings.familyEnabled!==false;
 window.zaraIsAdmin=()=>auth.currentUser?.emailVerified===true&&auth.currentUser?.email?.toLowerCase()===ADMIN_EMAIL;
 window.zaraDb=db;window.zaraAuth=auth;window.zaraRef=ref;window.zaraGet=get;window.zaraSet=set;window.zaraUpdate=update;
