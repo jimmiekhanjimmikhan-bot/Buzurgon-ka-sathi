@@ -1,17 +1,17 @@
 // Zara Care Firebase bridge — isolated /zaraCare namespace inside the Almari Firebase project.
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getDatabase, ref, get, set, update, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getDatabase, ref, get, set, update, onValue } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyDYPl0vUnY9xMJkhW_KAHJ1HlPDlQ7TdOo",
-  authDomain: "almari-f7c28.firebaseapp.com",
-  databaseURL: "https://almari-f7c28-default-rtdb.firebaseio.com",
-  projectId: "almari-f7c28",
-  storageBucket: "almari-f7c28.firebasestorage.app",
-  messagingSenderId: "439667012083",
-  appId: "1:439667012083:web:eb98a7ca0e906936d82286",
-  measurementId: "G-19GSTX18PW"
+  apiKey: "AIzaSyCRdVrD5EFSJJGY2h5WeFQrOgRITHTZ0Pg",
+  authDomain: "buzurgon-ka-sathi.firebaseapp.com",
+  databaseURL: "https://buzurgon-ka-sathi-default-rtdb.firebaseio.com",
+  projectId: "buzurgon-ka-sathi",
+  storageBucket: "buzurgon-ka-sathi.firebasestorage.app",
+  messagingSenderId: "787295813863",
+  appId: "1:787295813863:web:852252398b1f720fa66242",
+  measurementId: "G-P8Z1FG9LYY"
 };
 const app=initializeApp(firebaseConfig,"zara-care");
 const auth=getAuth(app), db=getDatabase(app);
