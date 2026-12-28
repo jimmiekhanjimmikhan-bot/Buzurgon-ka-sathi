@@ -1,39 +1,5 @@
 {
   "rules": {
-    "agents": {
-      ".read": true,
-      ".write": "auth != null && auth.token.email === 'shoaibjanax@gmail.com'"
-    },
-    "properties": {
-      ".read": true,
-      ".write": "auth != null && auth.token.email === 'shoaibjanax@gmail.com'"
-    },
-    "testimonials": {
-      ".read": true,
-      ".write": "auth != null && auth.token.email === 'shoaibjanax@gmail.com'"
-    },
-    "settings": {
-      ".read": true,
-      ".write": "auth != null && auth.token.email === 'shoaibjanax@gmail.com'"
-    },
-    "users": {
-      "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || auth.token.email === 'shoaibjanax@gmail.com')",
-        ".write": "auth != null && (auth.uid === $uid || auth.token.email === 'shoaibjanax@gmail.com')"
-      }
-    },
-    "enquiries": {
-      ".read": "auth != null && auth.token.email === 'shoaibjanax@gmail.com'",
-      "$id": {
-        ".write": "auth != null && (auth.token.email === 'shoaibjanax@gmail.com' || (!data.exists() && newData.child('uid').val() === auth.uid))"
-      }
-    },
-    "agentApplications": {
-      ".read": "auth != null && auth.token.email === 'shoaibjanax@gmail.com'",
-      "$id": {
-        ".write": "auth != null && (auth.token.email === 'shoaibjanax@gmail.com' || (!data.exists() && newData.child('uid').val() === auth.uid))"
-      }
-    },
     ".read": false,
     ".write": false,
     "zaraCare": {
@@ -50,7 +16,10 @@
           ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'shoaibjanax@gmail.com'"
         }
       },
-      "articles": { ".read": true, ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'shoaibjanax@gmail.com'" },
+      "articles": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'shoaibjanax@gmail.com'"
+      },
       "blocked": {
         ".read": "auth != null && auth.token.email_verified === true && auth.token.email === 'shoaibjanax@gmail.com'",
         ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'shoaibjanax@gmail.com'"
