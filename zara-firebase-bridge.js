@@ -155,7 +155,26 @@ onAuthStateChanged(auth,async user=>{
  }
 });
 
-window.zaraSignOut=async()=>{const returnPage=window.zaraCurrentPage||'home';cloudReady=false;pendingCloudState=null;window.zaraRequireAuth=false;window.zaraUser=null;window.zaraGuestMode=true;window.zaraAuthNotice="آپ کامیابی سے لاگ آؤٹ ہو گئے ہیں۔";window.zaraResetToGuestState?.();try{await signOut(auth);window.zaraUser=null;window.zaraAuthReady=true;window.zaraGuestMode=true;if(window.zaraCurrentPage!==returnPage)window.zaraGo?.(returnPage);window.render?.(true);window.toast?.(window.zaraAuthNotice)}catch(e){console.error("Zara logout failed:",e);window.zaraUser=auth.currentUser;window.zaraGuestMode=!auth.currentUser;window.zaraAuthNotice="لاگ آؤٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔";window.toast?.(window.zaraAuthNotice);window.render?.(true)}};
+window.zaraSignOut=async()=>{
+ if(window.zaraLogoutPending)return;
+ window.zaraLogoutPending=true;
+ cloudReady=false;pendingCloudState=null;
+ // Keep the auth gate enabled so the auth-state listener cannot send the user back to guest home.
+ window.zaraRequireAuth=true;window.zaraGuestMode=false;authMode="signup";
+ window.zaraAuthNotice="آپ کامیابی سے لاگ آؤٹ ہو گئے ہیں۔";
+ try{
+  await signOut(auth);
+  window.zaraUser=null;window.zaraAuthReady=true;window.zaraRequireAuth=true;window.zaraGuestMode=false;
+  window.zaraResetToGuestState?.();
+  window.render?.(true);
+  window.toast?.(window.zaraAuthNotice);
+ }catch(e){
+  console.error("Zara logout failed:",e);
+  window.zaraUser=auth.currentUser;window.zaraRequireAuth=!auth.currentUser;window.zaraGuestMode=!auth.currentUser?false:false;
+  window.zaraAuthNotice="لاگ آؤٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔";
+  window.toast?.(window.zaraAuthNotice);window.render?.(true);
+ }finally{window.zaraLogoutPending=false}
+};
 window.zaraFamilyEnabled=()=>platformSettings.familyEnabled!==false;
 window.zaraIsAdmin=()=>auth.currentUser?.emailVerified===true&&auth.currentUser?.email?.toLowerCase()===ADMIN_EMAIL;
 window.zaraDb=db;window.zaraAuth=auth;window.zaraRef=ref;window.zaraGet=get;window.zaraSet=set;window.zaraUpdate=update;
