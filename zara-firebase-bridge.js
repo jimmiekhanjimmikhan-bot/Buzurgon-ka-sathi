@@ -17,7 +17,7 @@ const app=initializeApp(firebaseConfig,"zara-care");
 const auth=getAuth(app), db=getDatabase(app);
 const ADMIN_EMAIL="shoaibjanax@gmail.com";
 let cloudReady=false, pendingCloudState=null, cloudSyncError='', adSettings={bannerEnabled:false,bannerText:"",bannerUrl:"",childInterstitialEnabled:false,childInterstitialText:"",childInterstitialUrl:""}, platformSettings={announcementEnabled:false,announcementText:"",voiceEnabled:true,familyEnabled:true,sosEnabled:true};
-let authMode="signup", authBusy=false;
+let authMode="signup", authBusy=false, signupInProgress=false;
 window.zaraRequireAuth=true;
 window.zaraStorageKey=()=>auth.currentUser?('zaraCare1:'+auth.currentUser.uid):'zaraCare1';
 window.zaraAuthNotice="";
@@ -54,6 +54,7 @@ window.zaraAuthAction=async()=>{
  authBusy=true;const submit=$("[data-zara-auth-submit]");if(submit){submit.disabled=true;submit.textContent="براہِ کرم انتظار کریں…"}if(err)err.textContent="";
  try{
   if(authMode==="signup"){
+   signupInProgress=true;
    const cred=await createUserWithEmailAndPassword(auth,email,password);
    await updateProfile(cred.user,{displayName:name});
    localStorage.setItem("zaraPendingProfile",JSON.stringify({name,phone,mode}));
@@ -65,7 +66,13 @@ window.zaraAuthAction=async()=>{
    await signInWithEmailAndPassword(auth,email,password);
   }
  }catch(e){if(err)err.textContent=authError(e)}
- finally{authBusy=false;const current=$("[data-zara-auth-submit]");if(current)current.disabled=false}
+ finally{
+  if(signupInProgress){
+   signupInProgress=false;
+   if(auth.currentUser&&!auth.currentUser.emailVerified){try{await signOut(auth)}catch(cleanupError){console.warn("Unverified signup cleanup failed",cleanupError)}}
+  }
+  authBusy=false;const current=$("[data-zara-auth-submit]");if(current)current.disabled=false
+ }
 };
 window.zaraResetPassword=async()=>{const email=$("#zaraEmail")?.value.trim();const err=$("#zaraAuthError");if(!email){if(err)err.textContent="پہلے ای میل لکھیں۔";return}try{await sendPasswordResetEmail(auth,email);if(err)err.textContent="پاس ورڈ ری سیٹ ای میل بھیج دی گئی ہے۔"}catch(e){if(err)err.textContent=authError(e)}};
 function authError(e){return ({
@@ -149,7 +156,9 @@ window.zaraApplyPlatformSettings=(root)=>{
 onAuthStateChanged(auth,async user=>{
  window.zaraUser=user;cloudReady=false;window.zaraAuthReady=true;window.zaraGuestMode=false;
  if(!user){window.zaraRequireAuth=true;window.zaraGuestMode=false;window.zaraUser=null;window.render?.(true);return}
- if(!user.emailVerified){window.zaraAuthNotice="اکاؤنٹ کھولنے سے پہلے اپنی ای میل verify کریں۔";window.zaraRequireAuth=true;authMode="login";window.zaraUser=null;await signOut(auth);window.render?.(true);return}
+ if(!user.emailVerified){
+  if(signupInProgress){window.zaraUser=null;window.zaraRequireAuth=true;return}
+  window.zaraAuthNotice="اکاؤنٹ کھولنے سے پہلے اپنی ای میل verify کریں۔";window.zaraRequireAuth=true;authMode="login";window.zaraUser=null;await signOut(auth);window.render?.(true);return}
  // Load only this account's local cache; never expose another account's device data.
  let cached=null;try{cached=JSON.parse(localStorage.getItem("zaraCare1:"+user.uid)||"null")}catch(e){}
  if(cached)window.zaraSetState?.(cached);else window.zaraSetState?.(freshState(user.displayName||"","","elder"));
