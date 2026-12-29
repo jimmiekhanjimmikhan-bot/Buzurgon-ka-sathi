@@ -139,7 +139,7 @@ window.zaraMinSplashDone=false;
 window.zaraGuestMode=false;
 window.setTimeout(()=>{
  window.zaraMinSplashDone=true;
- if(!window.zaraUser)window.zaraGuestMode=true;
+ if(!window.zaraUser&&!window.zaraRequireAuth)window.zaraGuestMode=true;
  window.render?.(true);
 },3000);
 </script>
