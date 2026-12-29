@@ -1,4 +1,4 @@
-// Zara Care Firebase bridge — isolated /zaraCare namespace inside the Almari Firebase project.
+// Buzurgon Ka Sathi Firebase bridge — private /zaraCare namespace.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { getDatabase, ref, get, set, update, onValue } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
@@ -17,8 +17,8 @@ const app=initializeApp(firebaseConfig,"zara-care");
 const auth=getAuth(app), db=getDatabase(app);
 const ADMIN_EMAIL="shoaibjanax@gmail.com";
 let cloudReady=false, pendingCloudState=null, cloudSyncError='', adSettings={bannerEnabled:false,bannerText:"",bannerUrl:"",childInterstitialEnabled:false,childInterstitialText:"",childInterstitialUrl:""}, platformSettings={announcementEnabled:false,announcementText:"",voiceEnabled:true,familyEnabled:true,sosEnabled:true};
-let authMode="login";
-window.zaraRequireAuth=false;
+let authMode="signup";
+window.zaraRequireAuth=true;
 window.zaraStorageKey=()=>auth.currentUser?('zaraCare1:'+auth.currentUser.uid):'zaraCare1';
 window.zaraAuthNotice="";
 
@@ -128,7 +128,7 @@ window.zaraApplyPlatformSettings=(root)=>{
 };
 onAuthStateChanged(auth,async user=>{
  window.zaraUser=user;cloudReady=false;window.zaraAuthReady=true;window.zaraGuestMode=false;
- if(!user){if(!window.zaraRequireAuth)window.zaraGuestMode=true;window.render?.(true);return}
+ if(!user){window.zaraRequireAuth=true;window.zaraGuestMode=false;window.zaraUser=null;window.render?.(true);return}
  if(!user.emailVerified){window.zaraAuthNotice="اکاؤنٹ کھولنے سے پہلے اپنی ای میل verify کریں۔";window.zaraRequireAuth=true;authMode="login";window.zaraUser=null;await signOut(auth);window.render?.(true);return}
  // Load only this account's local cache; never expose another account's device data.
  let cached=null;try{cached=JSON.parse(localStorage.getItem("zaraCare1:"+user.uid)||"null")}catch(e){}
@@ -170,7 +170,7 @@ window.zaraSignOut=async()=>{
   window.toast?.(window.zaraAuthNotice);
  }catch(e){
   console.error("Zara logout failed:",e);
-  window.zaraUser=auth.currentUser;window.zaraRequireAuth=!auth.currentUser;window.zaraGuestMode=!auth.currentUser?false:false;
+  window.zaraUser=auth.currentUser;window.zaraRequireAuth=true;window.zaraGuestMode=false;authMode="signup";
   window.zaraAuthNotice="لاگ آؤٹ نہیں ہو سکا۔ دوبارہ کوشش کریں۔";
   window.toast?.(window.zaraAuthNotice);window.render?.(true);
  }finally{window.zaraLogoutPending=false}
