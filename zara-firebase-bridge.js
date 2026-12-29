@@ -17,7 +17,7 @@ const app=initializeApp(firebaseConfig,"zara-care");
 const auth=getAuth(app), db=getDatabase(app);
 const ADMIN_EMAIL="shoaibjanax@gmail.com";
 let cloudReady=false, pendingCloudState=null, cloudSyncError='', adSettings={bannerEnabled:false,bannerText:"",bannerUrl:"",childInterstitialEnabled:false,childInterstitialText:"",childInterstitialUrl:""}, platformSettings={announcementEnabled:false,announcementText:"",voiceEnabled:true,familyEnabled:true,sosEnabled:true};
-let authMode="signup";
+let authMode="signup", authBusy=false;
 window.zaraRequireAuth=true;
 window.zaraStorageKey=()=>auth.currentUser?('zaraCare1:'+auth.currentUser.uid):'zaraCare1';
 window.zaraAuthNotice="";
@@ -39,7 +39,7 @@ window.zaraAuthScreen=()=>`
  ${authMode==="signup"?'<label class="block font-bold">آپ کا پورا نام<input id="zaraName" class="in" autocomplete="name" placeholder="مثلاً احمد خان" required></label><label class="block font-bold">فون نمبر<input id="zaraPhone" class="in" type="tel" dir="ltr" autocomplete="tel" placeholder="03XXXXXXXXX"></label><label class="block font-bold">آپ کس کے لیے استعمال کر رہے ہیں؟<select id="zaraMode" class="in"><option value="elder">اپنے والدین / بزرگوں کے لیے</option><option value="child">اپنے لیے / خاندان کے لیے</option></select></label>':""}
  <label class="block font-bold">ای میل<input id="zaraEmail" class="in" type="email" dir="ltr" autocomplete="email" placeholder="name@example.com" required></label>
  <label class="block font-bold">پاس ورڈ<input id="zaraPassword" class="in" type="password" minlength="8" autocomplete="${authMode==="login"?"current-password":"new-password"}" placeholder="کم از کم 8 حروف" required></label>
- <button class="btn w-full text-lg" onclick="window.zaraAuthAction()">${authMode==="login"?"محفوظ طریقے سے لاگ اِن کریں":"مفت اکاؤنٹ بنائیں"} ${authMode==="signup"?"✓":"→"}</button>
+ <button data-zara-auth-submit class="btn w-full text-lg" onclick="window.zaraAuthAction()">${authMode==="login"?"محفوظ طریقے سے لاگ اِن کریں":"مفت اکاؤنٹ بنائیں"} ${authMode==="signup"?"✓":"→"}</button>
  ${authMode==="login"?'<button class="w-full underline text-sm" onclick="window.zaraResetPassword()">پاس ورڈ بھول گئے؟</button>':""}
  <p class="text-sm text-emerald-700 text-center" role="status">${esc(window.zaraAuthNotice)}</p><p id="zaraAuthError" class="text-sm text-red-600 text-center" role="alert"></p>
  <p class="text-xs text-slate-500 text-center">آپ کا ذاتی ریکارڈ آپ کے اکاؤنٹ کے تحت محفوظ رہتا ہے۔ بغیر اکاؤنٹ بھی ہوم اور مددگار صفحات دیکھ سکتے ہیں۔</p>
@@ -47,8 +47,11 @@ window.zaraAuthScreen=()=>`
 window.zaraSetAuthMode=m=>{authMode=m;window.zaraRequireAuth=true;window.zaraGuestMode=false;window.zaraAuthScreen&&document.querySelector("#app")&&(document.querySelector("#app").innerHTML=window.zaraAuthScreen())};
 window.zaraStartSignup=()=>{authMode="signup";window.zaraRequireAuth=true;window.zaraGuestMode=false;window.render?.(true)};
 window.zaraAuthAction=async()=>{
+ if(authBusy)return;
  const email=$("#zaraEmail")?.value.trim(),password=$("#zaraPassword")?.value||"",name=$("#zaraName")?.value.trim()||"",phone=$("#zaraPhone")?.value.trim()||"",mode=$("#zaraMode")?.value||"elder";
- const err=$("#zaraAuthError"); if(!email||password.length<8||(authMode==="signup"&&!name)){if(err)err.textContent="پورا نام، درست ای میل اور کم از کم 8 حروف کا پاس ورڈ لکھیں۔";return}
+ const err=$("#zaraAuthError");
+ if(!email||password.length<8||(authMode==="signup"&&!name)){if(err)err.textContent="پورا نام، درست ای میل اور کم از کم 8 حروف کا پاس ورڈ لکھیں۔";return}
+ authBusy=true;const submit=$("[data-zara-auth-submit]");if(submit){submit.disabled=true;submit.textContent="براہِ کرم انتظار کریں…"}if(err)err.textContent="";
  try{
   if(authMode==="signup"){
    const cred=await createUserWithEmailAndPassword(auth,email,password);
@@ -56,13 +59,30 @@ window.zaraAuthAction=async()=>{
    localStorage.setItem("zaraPendingProfile",JSON.stringify({name,phone,mode}));
    await sendEmailVerification(cred.user);
    await signOut(auth);
-   authMode="login";window.zaraAuthNotice="اکاؤنٹ بن گیا ہے۔ ای میل میں verification link کھولیں، پھر لاگ اِن کریں۔";
+   authMode="login";window.zaraAuthNotice="اکاؤنٹ بن گیا ہے۔ اپنی ای میل میں verification link کھولیں، پھر لاگ اِن کریں۔";
    window.zaraAuthReady=true;window.zaraUser=null;window.render?.(true);
-  }else await signInWithEmailAndPassword(auth,email,password);
+  }else{
+   await signInWithEmailAndPassword(auth,email,password);
+  }
  }catch(e){if(err)err.textContent=authError(e)}
+ finally{authBusy=false;const current=$("[data-zara-auth-submit]");if(current)current.disabled=false}
 };
 window.zaraResetPassword=async()=>{const email=$("#zaraEmail")?.value.trim();const err=$("#zaraAuthError");if(!email){if(err)err.textContent="پہلے ای میل لکھیں۔";return}try{await sendPasswordResetEmail(auth,email);if(err)err.textContent="پاس ورڈ ری سیٹ ای میل بھیج دی گئی ہے۔"}catch(e){if(err)err.textContent=authError(e)}};
-function authError(e){return ({ "auth/email-already-in-use":"یہ ای میل پہلے سے رجسٹرڈ ہے۔","auth/invalid-credential":"ای میل یا پاس ورڈ درست نہیں۔","auth/weak-password":"پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے۔","auth/invalid-email":"ای میل درست نہیں۔","auth/too-many-requests":"کچھ دیر بعد دوبارہ کوشش کریں۔","auth/network-request-failed":"انٹرنیٹ کنکشن چیک کریں۔"})[e.code]||"لاگ اِن مکمل نہیں ہوا۔ دوبارہ کوشش کریں۔"}
+function authError(e){return ({
+ "auth/email-already-in-use":"یہ ای میل پہلے سے رجسٹرڈ ہے۔ لاگ اِن والا بٹن استعمال کریں۔",
+ "auth/invalid-credential":"ای میل یا پاس ورڈ درست نہیں۔",
+ "auth/user-not-found":"اس ای میل سے اکاؤنٹ نہیں ملا۔ پہلے اکاؤنٹ بنائیں۔",
+ "auth/wrong-password":"پاس ورڈ درست نہیں۔",
+ "auth/invalid-login-credentials":"ای میل یا پاس ورڈ درست نہیں۔",
+ "auth/weak-password":"پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے۔",
+ "auth/invalid-email":"ای میل درست لکھیں۔",
+ "auth/too-many-requests":"بہت زیادہ کوششیں ہو چکی ہیں۔ کچھ دیر بعد دوبارہ کوشش کریں۔",
+ "auth/network-request-failed":"انٹرنیٹ کنکشن چیک کریں اور دوبارہ کوشش کریں۔",
+ "auth/operation-not-allowed":"Firebase Console میں Email/Password sign-in فعال نہیں ہے۔",
+ "auth/unauthorized-domain":"یہ ویب سائٹ Firebase Authentication کے Authorized domains میں شامل نہیں۔",
+ "auth/invalid-api-key":"Firebase API key یا project configuration چیک کرنا ہوگا۔",
+ "auth/missing-password":"پاس ورڈ لکھیں۔"
+})[e?.code]||("Firebase: "+(e?.code||"unknown")+" — دوبارہ کوشش کریں۔")}
 window.zaraCloudSave=async state=>{
  if(!auth.currentUser){try{localStorage.setItem(window.zaraStorageKey(),JSON.stringify(state))}catch(e){};return false}
  pendingCloudState=state;
