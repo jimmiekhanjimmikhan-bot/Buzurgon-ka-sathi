@@ -145,10 +145,12 @@ window.zaraAuthFallbackSetMode=(mode)=>{
  const e=document.getElementById('zaraAuthError');if(e)e.textContent='';
 };
 window.zaraFirebaseLoadFailed=false;
-window.zaraFirebaseModuleFailed=()=>{
+window.zaraFirebaseModuleFailed=(error)=>{
  window.zaraFirebaseLoadFailed=true;
+ const detail=error?.code||error?.message||window.zaraFirebaseLoadError||'SDK/CDN load failed';
+ console.error('Firebase module failed:',error||detail);
  const e=document.getElementById('zaraAuthError');
- if(e)e.textContent='Firebase لوڈ نہیں ہو سکا۔ انٹرنیٹ کنکشن چیک کرکے صفحہ دوبارہ کھولیں۔';
+ if(e)e.textContent='Firebase شروع نہیں ہو سکا: '+detail+' ۔ انٹرنیٹ چیک کرکے صفحہ دوبارہ کھولیں۔';
 };
 window.zaraAuthFallbackSubmit=()=>{
  if(typeof window.zaraAuthAction==='function'){window.zaraAuthAction();return}
