@@ -1,7 +1,15 @@
 // Buzurgon Ka Sathi Firebase bridge — private /zaraCare namespace.
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, sendEmailVerification, updateProfile } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getDatabase, ref, get, set, update, onValue } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+(async()=>{
+ try{
+  // Load Firebase modules asynchronously so CDN/import failures are reported visibly.
+  const [{initializeApp},{getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,sendEmailVerification,updateProfile},{getDatabase,ref,get,set,update,onValue}]=await Promise.all([
+   import("https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js"),
+   import("https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js"),
+   import("https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js")
+  ]);
+  window.zaraFirebaseModuleLoaded=true;
+  window.zaraFirebaseLoadFailed=false;
+
 
 const firebaseConfig = {
   apiKey: "AIzaSyCRdVrD5EFSJJGY2h5WeFQrOgRITHTZ0Pg",
@@ -208,3 +216,12 @@ window.zaraFamilyEnabled=()=>platformSettings.familyEnabled!==false;
 window.zaraIsAdmin=()=>auth.currentUser?.emailVerified===true&&auth.currentUser?.email?.toLowerCase()===ADMIN_EMAIL;
 window.zaraDb=db;window.zaraAuth=auth;window.zaraRef=ref;window.zaraGet=get;window.zaraSet=set;window.zaraUpdate=update;
 setInterval(()=>{if(window.zaraUser)window.zaraCheckDoseAlerts?.()},5000);
+
+ }catch(firebaseBootError){
+  window.zaraFirebaseModuleLoaded=false;
+  window.zaraFirebaseLoadFailed=true;
+  window.zaraFirebaseLoadError=firebaseBootError?.code||firebaseBootError?.message||"Firebase SDK import/initialization failed";
+  console.error("Buzurgon Ka Sathi Firebase bootstrap failed:",firebaseBootError);
+  window.zaraFirebaseModuleFailed?.(firebaseBootError);
+ }
+})();
