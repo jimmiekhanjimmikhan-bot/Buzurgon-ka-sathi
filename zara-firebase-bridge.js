@@ -147,7 +147,7 @@ window.zaraShowInterstitial=()=>{
 };
 window.zaraCloseInterstitial=()=>{window.zaraInterstitialOpen=false;$("#modal").innerHTML="";window.zaraCheckDoseAlerts?.()};
 onValue(ref(db,"zaraCare/settings/public"),snap=>{const v=snap.val()||{};adSettings={...adSettings,...v};platformSettings={...platformSettings,...v};if(window.zaraUser&&typeof window.render==="function")window.render()},e=>{console.error('Public settings read failed',e);window.zaraCloudStatus='error'});
-onValue(ref(db,"zaraCare/articles"),snap=>{const raw=snap.val()||{};window.zaraArticlesData=Array.isArray(raw)?raw:Object.entries(raw).map(([id,value])=>({...value,id}));if(typeof window.render==="function"&&(window.zaraCurrentPage==="articles"||window.zaraCurrentPage==="article"||window.zaraCurrentPage==="home"))window.render()},e=>{window.zaraArticlesData=[];console.warn("Public articles could not load from Firebase; built-in articles remain available.",e)});
+onValue(ref(db,"zaraCare/articles"),snap=>{const raw=snap.val()||{};window.zaraArticlesData=Array.isArray(raw)?raw:Object.entries(raw).map(([id,value])=>({...value,id}));if(window.zaraUser&&typeof window.render==="function"&&(window.zaraCurrentPage==="articles"||window.zaraCurrentPage==="article"||window.zaraCurrentPage==="home"))window.render()},e=>{window.zaraArticlesData=[];console.warn("Public articles could not load from Firebase; built-in articles remain available.",e)});
 window.zaraApplyPlatformSettings=(root)=>{
  if(platformSettings.sosEnabled===false)root.querySelectorAll('button[onclick="sos()"]').forEach(x=>x.remove());
  if(platformSettings.familyEnabled===false)root.querySelectorAll('button[onclick="fine()"],button[onclick="lateMsg()"]').forEach(x=>x.remove());
